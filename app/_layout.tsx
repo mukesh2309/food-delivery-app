@@ -29,6 +29,14 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
+          name="order/[id]"
+          options={{
+            headerShown: true,
+            title: 'Order Tracking',
+            headerTintColor: '#101828',
+          }}
+        />
+        <Stack.Screen
           name="search"
           options={{
             headerShown: true,

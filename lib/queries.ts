@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import type { Category, Profile, Restaurant } from '@/types';
+import type { Category, Order, Profile, Restaurant } from '@/types';
 
 export const queryKeys = {
   categories: ['categories'] as const,
@@ -91,4 +91,67 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
   }
 
   return data ?? null;
+}
+
+export interface CreateOrderInput {
+  userId: string;
+  total: number;
+  address: string;
+  paymentId: string | null;
+  items: Array<{
+    menuItemId: string;
+    quantity: number;
+    price: number;
+  }>;
+}
+
+export async function createOrderWithItems(
+  input: CreateOrderInput
+): Promise<Order> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase environment variables are not configured.');
+  }
+
+  const { data: order, error: orderError } = await supabase
+    .from('orders')
+    .insert({
+      user_id: input.userId,
+      total: Math.round(input.total),
+      status: 'placed',
+      address: input.address,
+      payment_id: input.paymentId,
+    })
+    .select('id, user_id, total, status, address, payment_id, created_at')
+    .single<Order>();
+
+  if (orderError || !order) {
+    throw orderError ?? new Error('Failed to create order.');
+  }
+
+  const orderItemsPayload = input.items.map((item) => ({
+    order_id: order.id,
+    menu_item_id: item.menuItemId,
+    quantity: item.quantity,
+    price: Math.round(item.price),
+  }));
+
+  const { error: itemsError } = await supabase
+    .from('order_items')
+    .insert(orderItemsPayload);
+
+  if (itemsError) {
+    throw itemsError;
+  }
+
+  // Save latest delivery address on profile for future checkouts
+  try {
+    await supabase
+      .from('profiles')
+      .update({ address: input.address })
+      .eq('id', input.userId);
+  } catch {
+    // Non-blocking profile update
+  }
+
+  return order;
 }
