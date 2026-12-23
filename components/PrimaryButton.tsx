@@ -1,10 +1,13 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   ActivityIndicator,
-  Pressable,
   StyleSheet,
   Text,
   type ViewStyle,
 } from 'react-native';
+
+import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { Colors, Gradients, Shadows } from '@/lib/theme';
 
 interface PrimaryButtonProps {
   title: string;
@@ -25,66 +28,87 @@ export function PrimaryButton({
 }: PrimaryButtonProps) {
   const isDisabled = disabled || loading;
 
+  if (variant === 'primary' && !isDisabled) {
+    return (
+      <AnimatedPressable
+        onPress={onPress}
+        disabled={isDisabled}
+        scaleTo={0.97}
+        style={[styles.shadowWrap, Shadows.brand, style]}>
+        <LinearGradient
+          colors={[...Gradients.brand]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.base}>
+          <Text style={styles.primaryText}>{title}</Text>
+        </LinearGradient>
+      </AnimatedPressable>
+    );
+  }
+
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={onPress}
       disabled={isDisabled}
+      scaleTo={0.98}
       style={[
         styles.base,
-        variant === 'primary' ? styles.primary : styles.secondary,
-        isDisabled && styles.disabled,
+        variant === 'secondary' && !isDisabled
+          ? [styles.secondary, Shadows.subtle]
+          : styles.disabled,
         style,
       ]}>
       {loading ? (
         <ActivityIndicator
-          color={variant === 'primary' ? '#FFFFFF' : '#101828'}
+          color={variant === 'primary' ? '#FFFFFF' : Colors.text}
         />
       ) : (
         <Text
           style={[
             styles.textBase,
-            variant === 'primary' ? styles.primaryText : styles.secondaryText,
-            isDisabled && styles.disabledText,
+            variant === 'secondary' && !isDisabled
+              ? styles.secondaryText
+              : styles.disabledText,
           ]}>
           {title}
         </Text>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
+  shadowWrap: {
+    borderRadius: 14,
+  },
   base: {
     height: 52,
     minHeight: 44,
-    borderRadius: 12,
-    paddingHorizontal: 16,
+    borderRadius: 14,
+    paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primary: {
-    backgroundColor: '#F97316',
-  },
   secondary: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
+    backgroundColor: Colors.card,
   },
   disabled: {
-    backgroundColor: '#F2F4F7',
-    borderColor: '#EAECF0',
+    backgroundColor: Colors.surface,
   },
   textBase: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   primaryText: {
+    fontSize: 15,
+    fontWeight: '700',
     color: '#FFFFFF',
+    letterSpacing: 0.2,
   },
   secondaryText: {
-    color: '#101828',
+    color: Colors.text,
   },
   disabledText: {
-    color: '#667085',
+    color: Colors.muted,
   },
 });

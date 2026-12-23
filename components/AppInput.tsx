@@ -9,6 +9,8 @@ import {
   View,
 } from 'react-native';
 
+import { Colors, Shadows } from '@/lib/theme';
+
 interface AppInputProps extends Omit<TextInputProps, 'style'> {
   label: string;
   error?: string;
@@ -19,18 +21,35 @@ export function AppInput({
   label,
   error,
   isPassword = false,
+  onFocus,
+  onBlur,
   ...inputProps
 }: AppInputProps) {
   const [isHidden, setIsHidden] = useState(isPassword);
+  const [isFocused, setIsFocused] = useState(false);
 
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <View style={[styles.inputWrapper, Boolean(error) && styles.inputError]}>
+      <View
+        style={[
+          styles.inputWrapper,
+          Shadows.subtle,
+          isFocused && styles.inputFocused,
+          Boolean(error) && styles.inputError,
+        ]}>
         <TextInput
           style={styles.input}
-          placeholderTextColor="#667085"
+          placeholderTextColor={Colors.muted}
           secureTextEntry={isPassword ? isHidden : false}
+          onFocus={(event) => {
+            setIsFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setIsFocused(false);
+            onBlur?.(event);
+          }}
           {...inputProps}
         />
         {isPassword ? (
@@ -41,7 +60,7 @@ export function AppInput({
             <Ionicons
               name={isHidden ? 'eye-outline' : 'eye-off-outline'}
               size={20}
-              color="#667085"
+              color={Colors.muted}
             />
           </Pressable>
         ) : null}
@@ -58,27 +77,30 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#101828',
+    color: Colors.text,
   },
   inputWrapper: {
     height: 52,
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 12,
-    paddingHorizontal: 12,
+    backgroundColor: Colors.card,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    borderRadius: 14,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
+  inputFocused: {
+    borderColor: Colors.primary,
+  },
   inputError: {
-    borderColor: '#B42318',
+    borderColor: Colors.error,
   },
   input: {
     flex: 1,
     height: '100%',
     fontSize: 14,
-    color: '#101828',
+    color: Colors.text,
   },
   toggleButton: {
     minWidth: 44,
@@ -88,6 +110,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 12,
-    color: '#B42318',
+    color: Colors.error,
   },
 });

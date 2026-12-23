@@ -1,5 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { Colors, Shadows } from '@/lib/theme';
 
 interface SearchBarProps {
   placeholder?: string;
@@ -18,22 +21,30 @@ export function SearchBar({
 }: SearchBarProps) {
   if (onPress) {
     return (
-      <Pressable style={styles.container} onPress={onPress}>
-        <Ionicons name="search-outline" size={20} color="#667085" />
+      <AnimatedPressable
+        style={[styles.container, Shadows.subtle]}
+        onPress={onPress}
+        scaleTo={0.98}>
+        <View style={styles.iconPill}>
+          <Ionicons name="search" size={18} color={Colors.primary} />
+        </View>
         <Text style={styles.placeholder} numberOfLines={1}>
           {placeholder}
         </Text>
-      </Pressable>
+        <Ionicons name="options-outline" size={18} color={Colors.muted} />
+      </AnimatedPressable>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <Ionicons name="search-outline" size={20} color="#667085" />
+    <View style={[styles.container, Shadows.subtle]}>
+      <View style={styles.iconPill}>
+        <Ionicons name="search" size={18} color={Colors.primary} />
+      </View>
       <TextInput
         style={styles.input}
         placeholder={placeholder}
-        placeholderTextColor="#667085"
+        placeholderTextColor={Colors.muted}
         value={value}
         onChangeText={onChangeText}
         autoFocus={autoFocus}
@@ -46,26 +57,32 @@ export function SearchBar({
 
 const styles = StyleSheet.create({
   container: {
-    height: 52,
+    height: 54,
     minHeight: 44,
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 12,
+    backgroundColor: Colors.card,
+    borderRadius: 16,
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+  },
+  iconPill: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: Colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   placeholder: {
     flex: 1,
     fontSize: 14,
-    color: '#667085',
+    color: Colors.muted,
   },
   input: {
     flex: 1,
     fontSize: 14,
-    color: '#101828',
+    color: Colors.text,
     height: '100%',
   },
 });

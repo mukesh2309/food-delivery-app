@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -13,6 +14,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { fetchOrderById, type OrderDetails, queryKeys } from '@/lib/queries';
 import { queryClient } from '@/lib/queryClient';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { Colors, Gradients, Shadows } from '@/lib/theme';
 import { useAuth } from '@/lib/useAuth';
 import type { Order } from '@/types';
 
@@ -140,30 +142,43 @@ export default function OrderTrackingScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        <View style={styles.headerCard}>
+        <LinearGradient
+          colors={[...Gradients.promo]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.heroCard, Shadows.brand]}>
           <View style={styles.headerTop}>
             <Text style={styles.dateText}>
               {formatOrderDate(order.created_at)}
             </Text>
             <StatusBadge status={order.status} />
           </View>
+          <Text style={styles.heroHeadline}>
+            {order.status === 'delivered'
+              ? 'Order Delivered!'
+              : order.status === 'cancelled'
+                ? 'Order Cancelled'
+                : 'Tracking your order live'}
+          </Text>
           <View style={styles.liveRow}>
             <View style={styles.liveDot} />
-            <Text style={styles.liveText}>Live status updates active</Text>
+            <Text style={styles.liveText}>Real-time updates active</Text>
           </View>
-        </View>
+        </LinearGradient>
 
         <OrderStatusTracker status={order.status} />
 
-        <View style={styles.card}>
+        <View style={[styles.card, Shadows.card]}>
           <Text style={styles.sectionTitle}>Delivery Address</Text>
           <View style={styles.addressRow}>
-            <Ionicons name="location-outline" size={18} color="#F97316" />
+            <View style={styles.pinBox}>
+              <Ionicons name="location" size={18} color={Colors.primary} />
+            </View>
             <Text style={styles.addressText}>{order.address}</Text>
           </View>
         </View>
 
-        <View style={styles.card}>
+        <View style={[styles.card, Shadows.card]}>
           <Text style={styles.sectionTitle}>Order Items</Text>
           <View style={styles.itemsList}>
             {order.items.map((item) => (
@@ -197,7 +212,7 @@ export default function OrderTrackingScreen() {
           </View>
         </View>
 
-        <View style={styles.card}>
+        <View style={[styles.card, Shadows.card]}>
           <Text style={styles.sectionTitle}>Bill Details</Text>
           <View style={styles.billRow}>
             <Text style={styles.billLabel}>Item total</Text>
@@ -250,12 +265,9 @@ const styles = StyleSheet.create({
     gap: 16,
     paddingBottom: 24,
   },
-  headerCard: {
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
-    padding: 12,
+  heroCard: {
+    borderRadius: 20,
+    padding: 18,
     gap: 8,
   },
   headerTop: {
@@ -265,8 +277,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dateText: {
-    fontSize: 13,
-    color: '#667085',
+    fontSize: 12,
+    color: '#FFFFFF',
+    opacity: 0.9,
+    fontWeight: '500',
+  },
+  heroHeadline: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   liveRow: {
     flexDirection: 'row',
@@ -277,38 +296,46 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 999,
-    backgroundColor: '#067647',
+    backgroundColor: '#FFFFFF',
   },
   liveText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#067647',
+    color: '#FFFFFF',
+    opacity: 0.95,
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
-    padding: 12,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    padding: 16,
     gap: 12,
   },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
   addressRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
+    alignItems: 'center',
+    gap: 12,
+  },
+  pinBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: Colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   addressText: {
     flex: 1,
     fontSize: 14,
-    color: '#101828',
+    fontWeight: '500',
+    color: Colors.text,
   },
   itemsList: {
-    gap: 8,
+    gap: 10,
   },
   itemRow: {
     flexDirection: 'row',
@@ -326,15 +353,15 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 4,
-    borderWidth: 1,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
   vegBorder: {
-    borderColor: '#067647',
+    borderColor: Colors.success,
   },
   nonVegBorder: {
-    borderColor: '#B42318',
+    borderColor: Colors.error,
   },
   vegDot: {
     width: 8,
@@ -342,20 +369,20 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   vegFill: {
-    backgroundColor: '#067647',
+    backgroundColor: Colors.success,
   },
   nonVegFill: {
-    backgroundColor: '#B42318',
+    backgroundColor: Colors.error,
   },
   itemName: {
     flex: 1,
     fontSize: 14,
-    color: '#101828',
+    color: Colors.text,
   },
   itemPrice: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#101828',
+    fontWeight: '700',
+    color: Colors.text,
   },
   billRow: {
     flexDirection: 'row',
@@ -364,29 +391,30 @@ const styles = StyleSheet.create({
   },
   billLabel: {
     fontSize: 14,
-    color: '#667085',
+    color: Colors.muted,
   },
   billValue: {
     fontSize: 14,
-    color: '#101828',
+    fontWeight: '600',
+    color: Colors.text,
   },
   freeValue: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#067647',
+    fontWeight: '700',
+    color: Colors.success,
   },
   divider: {
     height: 1,
-    backgroundColor: '#EAECF0',
+    backgroundColor: Colors.surface,
   },
   totalLabel: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
   totalValue: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
 });

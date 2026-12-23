@@ -1,11 +1,15 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
+import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { QuantityStepper } from '@/components/QuantityStepper';
+import { Colors, Shadows } from '@/lib/theme';
 import type { MenuItem } from '@/types';
 
 interface MenuItemCardProps {
   item: MenuItem;
+  index?: number;
   quantity?: number;
   onAdd?: (item: MenuItem) => void;
   onIncrement?: (item: MenuItem) => void;
@@ -15,6 +19,7 @@ interface MenuItemCardProps {
 
 export function MenuItemCard({
   item,
+  index = 0,
   quantity = 0,
   onAdd,
   onIncrement,
@@ -23,8 +28,8 @@ export function MenuItemCard({
 }: MenuItemCardProps) {
   const showStepper = Boolean(onAdd || onIncrement || onDecrement);
 
-  const content = (
-    <View style={styles.card}>
+  const cardInner = (
+    <View style={[styles.card, Shadows.card]}>
       <Image
         source={item.image_url ? { uri: item.image_url } : undefined}
         style={styles.image}
@@ -67,37 +72,44 @@ export function MenuItemCard({
               onDecrement={() => onDecrement?.(item)}
             />
           ) : (
-            <Text style={styles.viewText}>View restaurant</Text>
+            <View style={styles.viewPill}>
+              <Text style={styles.viewText}>View menu</Text>
+            </View>
           )}
         </View>
       </View>
     </View>
   );
 
-  if (onPress) {
-    return (
-      <Pressable onPress={() => onPress(item)}>{content}</Pressable>
-    );
-  }
-
-  return content;
+  return (
+    <Animated.View
+      entering={FadeInDown.delay(Math.min(index, 8) * 45)
+        .duration(320)
+        .springify()}>
+      {onPress ? (
+        <AnimatedPressable onPress={() => onPress(item)} scaleTo={0.98}>
+          {cardInner}
+        </AnimatedPressable>
+      ) : (
+        cardInner
+      )}
+    </Animated.View>
+  );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
+    backgroundColor: Colors.card,
+    borderRadius: 18,
     padding: 12,
     flexDirection: 'row',
     gap: 12,
   },
   image: {
-    width: 80,
-    height: 80,
-    borderRadius: 12,
-    backgroundColor: '#EAECF0',
+    width: 96,
+    height: 96,
+    borderRadius: 14,
+    backgroundColor: Colors.surface,
   },
   body: {
     flex: 1,
@@ -113,15 +125,15 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 4,
-    borderWidth: 1,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
   vegBorder: {
-    borderColor: '#067647',
+    borderColor: Colors.success,
   },
   nonVegBorder: {
-    borderColor: '#B42318',
+    borderColor: Colors.error,
   },
   vegDot: {
     width: 8,
@@ -129,20 +141,21 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   vegFill: {
-    backgroundColor: '#067647',
+    backgroundColor: Colors.success,
   },
   nonVegFill: {
-    backgroundColor: '#B42318',
+    backgroundColor: Colors.error,
   },
   name: {
     flex: 1,
     fontSize: 15,
-    fontWeight: '600',
-    color: '#101828',
+    fontWeight: '700',
+    color: Colors.text,
   },
   description: {
     fontSize: 12,
-    color: '#667085',
+    lineHeight: 17,
+    color: Colors.muted,
   },
   bottomRow: {
     flexDirection: 'row',
@@ -151,13 +164,19 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   price: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
+  },
+  viewPill: {
+    backgroundColor: Colors.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   viewText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#F97316',
+    fontWeight: '700',
+    color: Colors.primaryDark,
   },
 });

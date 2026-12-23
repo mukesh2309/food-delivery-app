@@ -5,13 +5,13 @@ import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 
+import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { AppInput } from '@/components/AppInput';
 import { BillSummary } from '@/components/BillSummary';
 import { EmptyState } from '@/components/EmptyState';
@@ -26,6 +26,7 @@ import {
   queryKeys,
 } from '@/lib/queries';
 import { queryClient } from '@/lib/queryClient';
+import { Colors, Shadows } from '@/lib/theme';
 import { useRequireAuth } from '@/lib/useAuth';
 import { useCartStore } from '@/store/cartStore';
 
@@ -86,7 +87,9 @@ export default function CheckoutScreen() {
 
   const validateAddress = (): boolean => {
     if (address.trim().length < 10) {
-      setAddressError('Enter your complete delivery address (at least 10 characters).');
+      setAddressError(
+        'Enter your complete delivery address (at least 10 characters).'
+      );
       return false;
     }
     setAddressError('');
@@ -114,7 +117,9 @@ export default function CheckoutScreen() {
       setOrderCompleted(true);
       clearCart();
       void queryClient.invalidateQueries({ queryKey: queryKeys.orders(user.id) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.profile(user.id) });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.profile(user.id),
+      });
 
       router.replace({
         pathname: '/order/[id]',
@@ -196,13 +201,13 @@ export default function CheckoutScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           {paymentError ? (
-            <View style={styles.errorBanner}>
-              <Ionicons name="alert-circle" size={18} color="#B42318" />
+            <View style={[styles.errorBanner, Shadows.subtle]}>
+              <Ionicons name="alert-circle" size={18} color={Colors.error} />
               <Text style={styles.errorBannerText}>{paymentError}</Text>
             </View>
           ) : null}
 
-          <View style={styles.card}>
+          <View style={[styles.card, Shadows.card]}>
             <Text style={styles.sectionTitle}>Delivery Address</Text>
             <AppInput
               label="Full Address"
@@ -216,7 +221,7 @@ export default function CheckoutScreen() {
             />
           </View>
 
-          <View style={styles.card}>
+          <View style={[styles.card, Shadows.card]}>
             <Text style={styles.sectionTitle}>Order Summary</Text>
             {restaurantQuery.data ? (
               <Text style={styles.restaurantName}>
@@ -247,21 +252,30 @@ export default function CheckoutScreen() {
             amountForFreeDelivery={amountForFreeDelivery}
           />
 
-          <View style={styles.card}>
+          <View style={[styles.card, Shadows.card]}>
             <Text style={styles.sectionTitle}>Payment Method</Text>
 
-            <Pressable
+            <AnimatedPressable
               style={[
                 styles.methodOption,
                 paymentMethod === 'razorpay' && styles.methodSelected,
               ]}
-              onPress={() => setPaymentMethod('razorpay')}>
+              onPress={() => setPaymentMethod('razorpay')}
+              scaleTo={0.98}>
               <View style={styles.methodLeft}>
-                <Ionicons
-                  name="card-outline"
-                  size={20}
-                  color={paymentMethod === 'razorpay' ? '#F97316' : '#667085'}
-                />
+                <View
+                  style={[
+                    styles.methodIconBox,
+                    paymentMethod === 'razorpay' && styles.methodIconSelected,
+                  ]}>
+                  <Ionicons
+                    name="card"
+                    size={18}
+                    color={
+                      paymentMethod === 'razorpay' ? '#FFFFFF' : Colors.muted
+                    }
+                  />
+                </View>
                 <View style={styles.methodTextWrap}>
                   <Text style={styles.methodTitle}>
                     Pay Online (Razorpay Test)
@@ -278,22 +292,31 @@ export default function CheckoutScreen() {
                     : 'radio-button-off'
                 }
                 size={20}
-                color={paymentMethod === 'razorpay' ? '#F97316' : '#667085'}
+                color={
+                  paymentMethod === 'razorpay' ? Colors.primary : Colors.muted
+                }
               />
-            </Pressable>
+            </AnimatedPressable>
 
-            <Pressable
+            <AnimatedPressable
               style={[
                 styles.methodOption,
                 paymentMethod === 'cod' && styles.methodSelected,
               ]}
-              onPress={() => setPaymentMethod('cod')}>
+              onPress={() => setPaymentMethod('cod')}
+              scaleTo={0.98}>
               <View style={styles.methodLeft}>
-                <Ionicons
-                  name="cash-outline"
-                  size={20}
-                  color={paymentMethod === 'cod' ? '#F97316' : '#667085'}
-                />
+                <View
+                  style={[
+                    styles.methodIconBox,
+                    paymentMethod === 'cod' && styles.methodIconSelected,
+                  ]}>
+                  <Ionicons
+                    name="cash"
+                    size={18}
+                    color={paymentMethod === 'cod' ? '#FFFFFF' : Colors.muted}
+                  />
+                </View>
                 <View style={styles.methodTextWrap}>
                   <Text style={styles.methodTitle}>Cash on Delivery</Text>
                   <Text style={styles.methodSubtitle}>
@@ -308,13 +331,13 @@ export default function CheckoutScreen() {
                     : 'radio-button-off'
                 }
                 size={20}
-                color={paymentMethod === 'cod' ? '#F97316' : '#667085'}
+                color={paymentMethod === 'cod' ? Colors.primary : Colors.muted}
               />
-            </Pressable>
+            </AnimatedPressable>
           </View>
         </ScrollView>
 
-        <View style={styles.bottomBar}>
+        <View style={[styles.bottomBar, Shadows.card]}>
           <PrimaryButton
             title={
               paymentMethod === 'razorpay'
@@ -360,10 +383,8 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   errorBanner: {
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#B42318',
-    borderRadius: 12,
+    backgroundColor: Colors.errorSoft,
+    borderRadius: 14,
     padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -373,25 +394,23 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: '#B42318',
+    color: Colors.error,
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
-    padding: 12,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    padding: 16,
     gap: 12,
   },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
   restaurantName: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#667085',
+    color: Colors.primaryDark,
   },
   itemsList: {
     gap: 8,
@@ -405,19 +424,17 @@ const styles = StyleSheet.create({
   itemName: {
     flex: 1,
     fontSize: 14,
-    color: '#101828',
+    color: Colors.text,
   },
   itemPrice: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#101828',
+    fontWeight: '700',
+    color: Colors.text,
   },
   methodOption: {
-    minHeight: 52,
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 12,
+    minHeight: 58,
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
     padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -425,8 +442,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   methodSelected: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#F97316',
+    backgroundColor: Colors.primarySoft,
   },
   methodLeft: {
     flex: 1,
@@ -434,24 +450,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  methodIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: Colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  methodIconSelected: {
+    backgroundColor: Colors.primary,
+  },
   methodTextWrap: {
     flex: 1,
-    gap: 4,
+    gap: 2,
   },
   methodTitle: {
     fontSize: 15,
-    fontWeight: '600',
-    color: '#101828',
+    fontWeight: '700',
+    color: Colors.text,
   },
   methodSubtitle: {
     fontSize: 12,
-    color: '#667085',
+    color: Colors.muted,
   },
   bottomBar: {
-    borderTopWidth: 1,
-    borderTopColor: '#EAECF0',
-    paddingTop: 12,
-    paddingBottom: 12,
-    backgroundColor: '#FFFFFF',
+    marginHorizontal: -16,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    backgroundColor: Colors.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
   },
 });

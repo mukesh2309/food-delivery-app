@@ -3,54 +3,42 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { queryClient } from '@/lib/queryClient';
+import { Colors } from '@/lib/theme';
+
+const STACK_HEADER_OPTIONS = {
+  headerShown: true,
+  headerTintColor: Colors.text,
+  headerStyle: { backgroundColor: Colors.canvas },
+  headerShadowVisible: false,
+} as const;
 
 export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
-      <StatusBar style="auto" />
+      <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="restaurant" />
         <Stack.Screen name="auth" />
         <Stack.Screen
           name="cart"
-          options={{
-            headerShown: true,
-            title: 'Your Cart',
-            headerTintColor: '#101828',
-          }}
+          options={{ ...STACK_HEADER_OPTIONS, title: 'Your Cart' }}
         />
         <Stack.Screen
           name="checkout"
-          options={{
-            headerShown: true,
-            title: 'Checkout',
-            headerTintColor: '#101828',
-          }}
+          options={{ ...STACK_HEADER_OPTIONS, title: 'Checkout' }}
         />
         <Stack.Screen
           name="order/[id]"
-          options={{
-            headerShown: true,
-            title: 'Order Tracking',
-            headerTintColor: '#101828',
-          }}
+          options={{ ...STACK_HEADER_OPTIONS, title: 'Order Tracking' }}
         />
         <Stack.Screen
           name="admin"
-          options={{
-            headerShown: true,
-            title: 'Admin Orders',
-            headerTintColor: '#101828',
-          }}
+          options={{ ...STACK_HEADER_OPTIONS, title: 'Admin Panel' }}
         />
         <Stack.Screen
           name="search"
-          options={{
-            headerShown: true,
-            title: 'Search',
-            headerTintColor: '#101828',
-          }}
+          options={{ ...STACK_HEADER_OPTIONS, title: 'Search' }}
         />
       </Stack>
     </QueryClientProvider>

@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { fetchRestaurantById, queryKeys } from '@/lib/queries';
+import { Colors, Shadows } from '@/lib/theme';
 import { useAuth } from '@/lib/useAuth';
 import { type CartItem, useCartStore } from '@/store/cartStore';
 
@@ -76,7 +77,7 @@ export default function CartScreen() {
     <ScreenContainer
       style={styles.container}
       edges={['bottom', 'left', 'right']}>
-      <View style={styles.topHeader}>
+      <View style={[styles.topHeader, Shadows.subtle]}>
         <View style={styles.restaurantInfo}>
           <Text style={styles.restaurantLabel}>Ordering from</Text>
           <Text style={styles.restaurantName} numberOfLines={1}>
@@ -112,7 +113,7 @@ export default function CartScreen() {
         ListFooterComponent={
           <View style={styles.footer}>
             {restaurantQuery.isError ? (
-              <View style={styles.errorCard}>
+              <View style={[styles.errorCard, Shadows.subtle]}>
                 <Text style={styles.errorText}>
                   Could not load restaurant delivery fee.
                 </Text>
@@ -136,7 +137,7 @@ export default function CartScreen() {
         }
       />
 
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, Shadows.card]}>
         <View style={styles.bottomTotal}>
           <Text style={styles.bottomTotalLabel}>To pay</Text>
           <Text style={styles.bottomTotalValue}>Rs.{grandTotal}</Text>
@@ -154,7 +155,7 @@ export default function CartScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 12,
+    gap: 14,
   },
   emptyContainer: {
     justifyContent: 'center',
@@ -163,35 +164,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
-    padding: 12,
+    backgroundColor: Colors.card,
+    borderRadius: 18,
+    padding: 14,
     gap: 12,
   },
   restaurantInfo: {
     flex: 1,
-    gap: 4,
+    gap: 2,
   },
   restaurantLabel: {
     fontSize: 12,
-    color: '#667085',
+    color: Colors.muted,
   },
   restaurantName: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#101828',
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.text,
   },
   clearButton: {
-    minHeight: 44,
+    minHeight: 36,
     paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: Colors.errorSoft,
     justifyContent: 'center',
   },
   clearText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#B42318',
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.error,
   },
   listContent: {
     paddingBottom: 24,
@@ -204,10 +205,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   errorCard: {
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 12,
+    backgroundColor: Colors.errorSoft,
+    borderRadius: 14,
     padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -217,39 +216,41 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     fontSize: 12,
-    color: '#B42318',
+    color: Colors.error,
   },
   retryLink: {
-    minHeight: 44,
+    minHeight: 40,
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
   retryText: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#F97316',
+    fontWeight: '700',
+    color: Colors.primary,
   },
   bottomBar: {
-    borderTopWidth: 1,
-    borderTopColor: '#EAECF0',
-    paddingTop: 12,
-    paddingBottom: 12,
+    marginHorizontal: -16,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    backgroundColor: '#FFFFFF',
+    gap: 14,
+    backgroundColor: Colors.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
   },
   bottomTotal: {
-    gap: 4,
+    gap: 2,
   },
   bottomTotalLabel: {
     fontSize: 12,
-    color: '#667085',
+    color: Colors.muted,
   },
   bottomTotalValue: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#101828',
+    fontSize: 18,
+    fontWeight: '800',
+    color: Colors.text,
   },
   checkoutButton: {
     flex: 1,

@@ -1,7 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { Colors, Gradients, Shadows } from '@/lib/theme';
 
 interface EmptyStateProps {
   iconName?: keyof typeof Ionicons.glyphMap;
@@ -17,10 +20,12 @@ export function EmptyState({
   onAction,
 }: EmptyStateProps) {
   return (
-    <View style={styles.container}>
-      <View style={styles.iconWrap}>
-        <Ionicons name={iconName} size={32} color="#667085" />
-      </View>
+    <Animated.View
+      entering={FadeIn.duration(280)}
+      style={[styles.container, Shadows.card]}>
+      <LinearGradient colors={[...Gradients.softWarm]} style={styles.iconWrap}>
+        <Ionicons name={iconName} size={30} color={Colors.primary} />
+      </LinearGradient>
       <Text style={styles.message}>{message}</Text>
       {actionLabel && onAction ? (
         <PrimaryButton
@@ -29,34 +34,30 @@ export function EmptyState({
           style={styles.button}
         />
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
     padding: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    gap: 14,
   },
   iconWrap: {
-    width: 56,
-    height: 56,
+    width: 64,
+    height: 64,
     borderRadius: 999,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
     alignItems: 'center',
     justifyContent: 'center',
   },
   message: {
     fontSize: 14,
-    color: '#667085',
+    lineHeight: 20,
+    color: Colors.muted,
     textAlign: 'center',
   },
   button: {

@@ -7,6 +7,7 @@ import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { OrderCard } from '@/components/OrderCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { fetchUserOrders, type OrderSummary, queryKeys } from '@/lib/queries';
+import { Colors } from '@/lib/theme';
 import { useRequireAuth } from '@/lib/useAuth';
 
 function OrderSeparator() {
@@ -60,8 +61,8 @@ export default function OrdersScreen() {
         <FlatList<OrderSummary>
           data={orders}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <OrderCard order={item} onPress={handleOrderPress} />
+          renderItem={({ item, index }) => (
+            <OrderCard order={item} index={index} onPress={handleOrderPress} />
           )}
           ItemSeparatorComponent={OrderSeparator}
           contentContainerStyle={styles.listContent}
@@ -79,14 +80,14 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   title: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
   listContent: {
-    paddingBottom: 96,
+    paddingBottom: 104,
   },
   separator: {
-    height: 12,
+    height: 14,
   },
 });

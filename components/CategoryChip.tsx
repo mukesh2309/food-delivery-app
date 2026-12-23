@@ -1,5 +1,9 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, Text } from 'react-native';
+
+import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { Colors, Gradients, Shadows } from '@/lib/theme';
 
 interface CategoryChipProps {
   label: string;
@@ -14,13 +18,35 @@ export function CategoryChip({
   selected,
   onPress,
 }: CategoryChipProps) {
+  if (selected) {
+    return (
+      <AnimatedPressable
+        onPress={onPress}
+        scaleTo={0.95}
+        style={[styles.chipShadow, Shadows.brand]}>
+        <LinearGradient
+          colors={[...Gradients.brand]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.chip}>
+          {imageUrl ? (
+            <Image
+              source={{ uri: imageUrl }}
+              style={styles.image}
+              contentFit="cover"
+            />
+          ) : null}
+          <Text style={styles.labelSelected}>{label}</Text>
+        </LinearGradient>
+      </AnimatedPressable>
+    );
+  }
+
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={onPress}
-      style={[
-        styles.chip,
-        selected ? styles.chipSelected : styles.chipUnselected,
-      ]}>
+      scaleTo={0.95}
+      style={[styles.chip, styles.chipUnselected, Shadows.subtle]}>
       {imageUrl ? (
         <Image
           source={{ uri: imageUrl }}
@@ -28,51 +54,41 @@ export function CategoryChip({
           contentFit="cover"
         />
       ) : null}
-      <Text
-        style={[
-          styles.label,
-          selected ? styles.labelSelected : styles.labelUnselected,
-        ]}>
-        {label}
-      </Text>
-    </Pressable>
+      <Text style={styles.labelUnselected}>{label}</Text>
+    </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
+  chipShadow: {
+    borderRadius: 999,
+  },
   chip: {
     minHeight: 44,
     borderRadius: 999,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderWidth: 1,
-  },
-  chipSelected: {
-    backgroundColor: '#F97316',
-    borderColor: '#F97316',
   },
   chipUnselected: {
-    backgroundColor: '#F9FAFB',
-    borderColor: '#EAECF0',
+    backgroundColor: Colors.card,
   },
   image: {
-    width: 24,
-    height: 24,
+    width: 28,
+    height: 28,
     borderRadius: 999,
-    backgroundColor: '#EAECF0',
-  },
-  label: {
-    fontSize: 14,
+    backgroundColor: Colors.surface,
   },
   labelSelected: {
+    fontSize: 14,
     color: '#FFFFFF',
-    fontWeight: '600',
+    fontWeight: '700',
   },
   labelUnselected: {
-    color: '#101828',
-    fontWeight: '400',
+    fontSize: 14,
+    color: Colors.text,
+    fontWeight: '600',
   },
 });

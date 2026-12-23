@@ -1,7 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 
+import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { Gradients, Shadows } from '@/lib/theme';
 import { useCartStore } from '@/store/cartStore';
 
 interface FloatingCartBarProps {
@@ -20,21 +24,33 @@ export function FloatingCartBar({ bottomOffset = 16 }: FloatingCartBarProps) {
   const itemLabel = totalItems === 1 ? '1 item' : `${totalItems} items`;
 
   return (
-    <View style={[styles.wrapper, { bottom: bottomOffset }]}>
-      <Pressable style={styles.bar} onPress={() => router.push('/cart')}>
-        <View style={styles.left}>
-          <Text style={styles.summary}>
-            {itemLabel} • Rs.{Math.round(totalPrice)}
-          </Text>
-          <Text style={styles.subtext}>Extra charges may apply</Text>
-        </View>
+    <Animated.View
+      entering={FadeInDown.springify().damping(18)}
+      exiting={FadeOutDown.duration(180)}
+      style={[styles.wrapper, { bottom: bottomOffset }]}>
+      <AnimatedPressable
+        onPress={() => router.push('/cart')}
+        scaleTo={0.97}
+        style={[styles.shadowWrap, Shadows.brand]}>
+        <LinearGradient
+          colors={[...Gradients.promo]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.bar}>
+          <View style={styles.left}>
+            <Text style={styles.summary}>
+              {itemLabel} • Rs.{Math.round(totalPrice)}
+            </Text>
+            <Text style={styles.subtext}>Extra charges may apply</Text>
+          </View>
 
-        <View style={styles.right}>
-          <Text style={styles.cta}>View Cart</Text>
-          <Ionicons name="bag-handle-outline" size={18} color="#FFFFFF" />
-        </View>
-      </Pressable>
-    </View>
+          <View style={styles.ctaPill}>
+            <Text style={styles.cta}>View Cart</Text>
+            <Ionicons name="bag-handle" size={16} color="#EA580C" />
+          </View>
+        </LinearGradient>
+      </AnimatedPressable>
+    </Animated.View>
   );
 }
 
@@ -44,11 +60,13 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
   },
+  shadowWrap: {
+    borderRadius: 16,
+  },
   bar: {
-    minHeight: 52,
-    backgroundColor: '#F97316',
-    borderRadius: 12,
-    paddingHorizontal: 16,
+    minHeight: 58,
+    borderRadius: 16,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
@@ -69,14 +87,18 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     opacity: 0.9,
   },
-  right: {
+  ctaPill: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   cta: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#EA580C',
   },
 });

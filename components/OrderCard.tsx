@@ -1,12 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
+import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { StatusBadge } from '@/components/StatusBadge';
 import type { OrderSummary } from '@/lib/queries';
+import { Colors, Shadows } from '@/lib/theme';
 
 interface OrderCardProps {
   order: OrderSummary;
   onPress: (id: string) => void;
+  index?: number;
 }
 
 function formatOrderDate(isoDate: string): string {
@@ -21,42 +25,49 @@ function formatOrderDate(isoDate: string): string {
   });
 }
 
-export function OrderCard({ order, onPress }: OrderCardProps) {
+export function OrderCard({ order, onPress, index = 0 }: OrderCardProps) {
   const itemLabel =
     order.item_count === 1 ? '1 item' : `${order.item_count} items`;
 
   return (
-    <Pressable style={styles.card} onPress={() => onPress(order.id)}>
-      <View style={styles.topRow}>
-        <Text style={styles.date}>{formatOrderDate(order.created_at)}</Text>
-        <StatusBadge status={order.status} />
-      </View>
-
-      <Text style={styles.address} numberOfLines={1}>
-        {order.address}
-      </Text>
-
-      <View style={styles.divider} />
-
-      <View style={styles.bottomRow}>
-        <Text style={styles.itemCount}>{itemLabel}</Text>
-        <View style={styles.totalRow}>
-          <Text style={styles.total}>Rs.{Math.round(order.total)}</Text>
-          <Ionicons name="chevron-forward" size={16} color="#667085" />
+    <Animated.View
+      entering={FadeInDown.delay(Math.min(index, 6) * 50)
+        .duration(320)
+        .springify()}>
+      <AnimatedPressable
+        style={[styles.card, Shadows.card]}
+        onPress={() => onPress(order.id)}
+        scaleTo={0.98}>
+        <View style={styles.topRow}>
+          <View style={styles.dateRow}>
+            <Ionicons name="calendar-outline" size={14} color={Colors.muted} />
+            <Text style={styles.date}>{formatOrderDate(order.created_at)}</Text>
+          </View>
+          <StatusBadge status={order.status} />
         </View>
-      </View>
-    </Pressable>
+
+        <Text style={styles.address} numberOfLines={1}>
+          {order.address}
+        </Text>
+
+        <View style={styles.bottomRow}>
+          <Text style={styles.itemCount}>{itemLabel}</Text>
+          <View style={styles.totalPill}>
+            <Text style={styles.total}>Rs.{Math.round(order.total)}</Text>
+            <Ionicons name="arrow-forward" size={14} color={Colors.primary} />
+          </View>
+        </View>
+      </AnimatedPressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
-    padding: 12,
-    gap: 8,
+    backgroundColor: Colors.card,
+    borderRadius: 18,
+    padding: 14,
+    gap: 10,
   },
   topRow: {
     flexDirection: 'row',
@@ -64,35 +75,45 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   date: {
     fontSize: 12,
-    color: '#667085',
+    color: Colors.muted,
+    fontWeight: '500',
   },
   address: {
     fontSize: 14,
-    color: '#101828',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#EAECF0',
+    fontWeight: '600',
+    color: Colors.text,
   },
   bottomRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: Colors.surface,
   },
   itemCount: {
     fontSize: 13,
-    color: '#667085',
+    color: Colors.muted,
   },
-  totalRow: {
+  totalPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
+    backgroundColor: Colors.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   total: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.primaryDark,
   },
 });

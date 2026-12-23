@@ -1,89 +1,165 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
+import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { Colors, Gradients, Shadows } from '@/lib/theme';
 import type { Restaurant } from '@/types';
 
 interface RestaurantCardProps {
   restaurant: Restaurant;
   onPress: (id: string) => void;
+  index?: number;
 }
 
-export function RestaurantCard({ restaurant, onPress }: RestaurantCardProps) {
+export function RestaurantCard({
+  restaurant,
+  onPress,
+  index = 0,
+}: RestaurantCardProps) {
   const isFreeDelivery = restaurant.delivery_fee === 0;
   const formattedFee = isFreeDelivery
-    ? 'FREE delivery'
+    ? 'FREE DELIVERY'
     : `Rs.${Math.round(restaurant.delivery_fee)} delivery`;
 
   return (
-    <Pressable
-      style={styles.card}
-      onPress={() => onPress(restaurant.id)}>
-      <Image
-        source={restaurant.image_url ? { uri: restaurant.image_url } : undefined}
-        style={styles.image}
-        contentFit="cover"
-      />
+    <Animated.View
+      entering={FadeInDown.delay(Math.min(index, 6) * 55)
+        .duration(360)
+        .springify()}>
+      <AnimatedPressable
+        style={[styles.card, Shadows.card]}
+        onPress={() => onPress(restaurant.id)}
+        scaleTo={0.98}>
+        <View style={styles.imageContainer}>
+          <Image
+            source={
+              restaurant.image_url ? { uri: restaurant.image_url } : undefined
+            }
+            style={styles.image}
+            contentFit="cover"
+          />
 
-      <View style={styles.headerRow}>
-        <Text style={styles.name} numberOfLines={1}>
-          {restaurant.name}
-        </Text>
+          <LinearGradient
+            colors={[...Gradients.imageScrim]}
+            style={styles.scrim}
+          />
 
-        <View style={styles.ratingPill}>
-          <Ionicons name="star" size={12} color="#FFFFFF" />
-          <Text style={styles.ratingText}>
-            {Number(restaurant.rating).toFixed(1)}
-          </Text>
+          <View
+            style={[
+              styles.topBadge,
+              isFreeDelivery ? styles.freeBadge : styles.feeBadge,
+            ]}>
+            <Text style={styles.topBadgeText}>{formattedFee}</Text>
+          </View>
+
+          <View style={styles.bottomOverlay}>
+            <View style={styles.timePill}>
+              <Ionicons name="time" size={12} color="#FFFFFF" />
+              <Text style={styles.timeText}>{restaurant.delivery_time}</Text>
+            </View>
+
+            <View style={styles.ratingPill}>
+              <Ionicons name="star" size={12} color="#FFFFFF" />
+              <Text style={styles.ratingText}>
+                {Number(restaurant.rating).toFixed(1)}
+              </Text>
+            </View>
+          </View>
         </View>
-      </View>
 
-      <View style={styles.metaRow}>
-        <View style={styles.metaItem}>
-          <Ionicons name="time-outline" size={14} color="#667085" />
-          <Text style={styles.metaText}>{restaurant.delivery_time}</Text>
+        <View style={styles.footer}>
+          <View style={styles.info}>
+            <Text style={styles.name} numberOfLines={1}>
+              {restaurant.name}
+            </Text>
+            <Text style={styles.subtitle}>
+              Freshly prepared • Fast doorstep delivery
+            </Text>
+          </View>
+
+          <View style={styles.arrowCircle}>
+            <Ionicons name="arrow-forward" size={16} color={Colors.primary} />
+          </View>
         </View>
-        <Text style={styles.separator}>•</Text>
-        <Text style={isFreeDelivery ? styles.freeDeliveryText : styles.metaText}>
-          {formattedFee}
-        </Text>
-      </View>
-    </Pressable>
+      </AnimatedPressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
-    padding: 12,
-    gap: 8,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  imageContainer: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    backgroundColor: Colors.surface,
+    position: 'relative',
   },
   image: {
     width: '100%',
-    aspectRatio: 16 / 9,
-    borderRadius: 12,
-    backgroundColor: '#EAECF0',
+    height: '100%',
   },
-  headerRow: {
+  scrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '58%',
+  },
+  topBadge: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  freeBadge: {
+    backgroundColor: Colors.success,
+  },
+  feeBadge: {
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+  },
+  topBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+  },
+  bottomOverlay: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
   },
-  name: {
-    flex: 1,
-    fontSize: 15,
+  timePill: {
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  timeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
     fontWeight: '600',
-    color: '#101828',
   },
   ratingPill: {
-    backgroundColor: '#067647',
+    backgroundColor: Colors.success,
     borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -91,29 +167,34 @@ const styles = StyleSheet.create({
   ratingText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
-  metaRow: {
+  footer: {
+    padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
+    gap: 12,
   },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  info: {
+    flex: 1,
     gap: 4,
   },
-  metaText: {
-    fontSize: 12,
-    color: '#667085',
+  name: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.text,
   },
-  freeDeliveryText: {
+  subtitle: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#067647',
+    color: Colors.muted,
   },
-  separator: {
-    fontSize: 12,
-    color: '#667085',
+  arrowCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 999,
+    backgroundColor: Colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
