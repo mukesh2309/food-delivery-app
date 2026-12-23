@@ -1,5 +1,4 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import { useDemoStore } from '@/store/demoStore';
 import type {
   Category,
   MenuItem,
@@ -49,10 +48,14 @@ export interface SearchResults {
   dishes: MenuItem[];
 }
 
-export async function fetchCategories(): Promise<Category[]> {
+function assertSupabaseConfigured() {
   if (!isSupabaseConfigured) {
-    return useDemoStore.getState().categories;
+    throw new Error('Supabase environment variables are not configured.');
   }
+}
+
+export async function fetchCategories(): Promise<Category[]> {
+  assertSupabaseConfigured();
 
   const { data, error } = await supabase
     .from('categories')
@@ -70,10 +73,7 @@ export async function fetchCategories(): Promise<Category[]> {
 export async function fetchRestaurants(
   categoryId?: string | null
 ): Promise<Restaurant[]> {
-  if (!isSupabaseConfigured) {
-    const all = useDemoStore.getState().restaurants;
-    return categoryId ? all.filter((r) => r.category_id === categoryId) : all;
-  }
+  assertSupabaseConfigured();
 
   let query = supabase
     .from('restaurants')
@@ -96,9 +96,7 @@ export async function fetchRestaurants(
 export async function fetchRestaurantById(
   id: string
 ): Promise<Restaurant | null> {
-  if (!isSupabaseConfigured) {
-    return useDemoStore.getState().restaurants.find((r) => r.id === id) ?? null;
-  }
+  assertSupabaseConfigured();
 
   const { data, error } = await supabase
     .from('restaurants')
@@ -116,11 +114,7 @@ export async function fetchRestaurantById(
 export async function fetchMenuItemsByRestaurant(
   restaurantId: string
 ): Promise<MenuItem[]> {
-  if (!isSupabaseConfigured) {
-    return useDemoStore
-      .getState()
-      .menuItems.filter((item) => item.restaurant_id === restaurantId);
-  }
+  assertSupabaseConfigured();
 
   const { data, error } = await supabase
     .from('menu_items')
@@ -141,14 +135,7 @@ interface RawFeaturedDishRow extends MenuItem {
 }
 
 export async function fetchFeaturedDishes(): Promise<FeaturedDish[]> {
-  if (!isSupabaseConfigured) {
-    const state = useDemoStore.getState();
-    const restMap = new Map(state.restaurants.map((r) => [r.id, r.name]));
-    return state.menuItems.slice(0, 8).map((item) => ({
-      ...item,
-      restaurant_name: restMap.get(item.restaurant_id) ?? 'Featured Kitchen',
-    }));
-  }
+  assertSupabaseConfigured();
 
   const { data, error } = await supabase
     .from('menu_items')
@@ -191,16 +178,7 @@ export interface CreateMenuItemInput {
 export async function createMenuItem(
   input: CreateMenuItemInput
 ): Promise<MenuItem> {
-  if (!isSupabaseConfigured) {
-    return useDemoStore.getState().addMenuItem({
-      restaurant_id: input.restaurantId,
-      name: input.name,
-      description: input.description,
-      price: Math.round(input.price),
-      image_url: input.imageUrl,
-      is_veg: input.isVeg,
-    });
-  }
+  assertSupabaseConfigured();
 
   const { data, error } = await supabase
     .from('menu_items')
@@ -223,9 +201,7 @@ export async function createMenuItem(
 }
 
 export async function fetchProfile(userId: string): Promise<Profile | null> {
-  if (!isSupabaseConfigured) {
-    return useDemoStore.getState().profile;
-  }
+  assertSupabaseConfigured();
 
   const { data, error } = await supabase
     .from('profiles')
@@ -255,23 +231,7 @@ export interface CreateOrderInput {
 export async function createOrderWithItems(
   input: CreateOrderInput
 ): Promise<Order> {
-  if (!isSupabaseConfigured) {
-    const created = useDemoStore.getState().createOrder({
-      total: input.total,
-      address: input.address,
-      paymentId: input.paymentId,
-      items: input.items,
-    });
-    return {
-      id: created.id,
-      user_id: created.user_id,
-      total: created.total,
-      status: created.status,
-      address: created.address,
-      payment_id: created.payment_id,
-      created_at: created.created_at,
-    };
-  }
+  assertSupabaseConfigured();
 
   const { data: order, error: orderError } = await supabase
     .from('orders')
@@ -323,18 +283,7 @@ interface RawUserOrderRow extends Order {
 export async function fetchUserOrders(
   userId: string
 ): Promise<OrderSummary[]> {
-  if (!isSupabaseConfigured) {
-    return useDemoStore.getState().orders.map((order) => ({
-      id: order.id,
-      user_id: order.user_id,
-      total: order.total,
-      status: order.status,
-      address: order.address,
-      payment_id: order.payment_id,
-      created_at: order.created_at,
-      item_count: order.items.reduce((sum, item) => sum + item.quantity, 0),
-    }));
-  }
+  assertSupabaseConfigured();
 
   const { data, error } = await supabase
     .from('orders')
@@ -379,20 +328,7 @@ interface RawOrderDetailsRow extends Order {
 }
 
 export async function fetchOrderById(id: string): Promise<OrderDetails | null> {
-  if (!isSupabaseConfigured) {
-    const found = useDemoStore.getState().orders.find((o) => o.id === id);
-    if (!found) return null;
-    return {
-      id: found.id,
-      user_id: found.user_id,
-      total: found.total,
-      status: found.status,
-      address: found.address,
-      payment_id: found.payment_id,
-      created_at: found.created_at,
-      items: found.items,
-    };
-  }
+  assertSupabaseConfigured();
 
   const { data, error } = await supabase
     .from('orders')
@@ -460,19 +396,7 @@ export async function fetchOrderById(id: string): Promise<OrderDetails | null> {
 }
 
 export async function fetchAllOrdersAdmin(): Promise<AdminOrderSummary[]> {
-  if (!isSupabaseConfigured) {
-    return useDemoStore.getState().orders.map((order) => ({
-      id: order.id,
-      user_id: order.user_id,
-      total: order.total,
-      status: order.status,
-      address: order.address,
-      payment_id: order.payment_id,
-      created_at: order.created_at,
-      item_count: order.items.reduce((sum, item) => sum + item.quantity, 0),
-      customer_name: order.customer_name,
-    }));
-  }
+  assertSupabaseConfigured();
 
   const { data: ordersData, error: ordersError } = await supabase
     .from('orders')
@@ -522,10 +446,7 @@ export async function updateOrderStatus(
   orderId: string,
   status: OrderStatus
 ): Promise<void> {
-  if (!isSupabaseConfigured) {
-    useDemoStore.getState().updateOrderStatus(orderId, status);
-    return;
-  }
+  assertSupabaseConfigured();
 
   const { error } = await supabase
     .from('orders')
@@ -545,18 +466,7 @@ export async function searchRestaurantsAndDishes(
     return { restaurants: [], dishes: [] };
   }
 
-  if (!isSupabaseConfigured) {
-    const lower = trimmed.toLowerCase();
-    const state = useDemoStore.getState();
-    return {
-      restaurants: state.restaurants.filter((r) =>
-        r.name.toLowerCase().includes(lower)
-      ),
-      dishes: state.menuItems.filter((d) =>
-        d.name.toLowerCase().includes(lower)
-      ),
-    };
-  }
+  assertSupabaseConfigured();
 
   const pattern = `%${trimmed}%`;
 

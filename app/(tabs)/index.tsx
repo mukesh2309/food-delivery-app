@@ -12,7 +12,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { CategoryChip } from '@/components/CategoryChip';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingSkeleton } from '@/components/LoadingSkeleton';
@@ -27,7 +26,6 @@ import {
   fetchRestaurants,
   queryKeys,
 } from '@/lib/queries';
-import { isSupabaseConfigured } from '@/lib/supabase';
 import { Colors, Gradients, Shadows } from '@/lib/theme';
 import { useCartStore } from '@/store/cartStore';
 import type { Category, Restaurant } from '@/types';
@@ -337,15 +335,6 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {!isSupabaseConfigured ? (
-          <AnimatedPressable
-            style={[styles.demoPill, Shadows.subtle]}
-            onPress={() => router.push('/profile')}
-            scaleTo={0.94}>
-            <View style={styles.demoDot} />
-            <Text style={styles.demoPillText}>Demo</Text>
-          </AnimatedPressable>
-        ) : null}
       </View>
 
       <SearchBar
@@ -407,26 +396,6 @@ const styles = StyleSheet.create({
   },
   locationTitle: {
     fontSize: 16,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  demoPill: {
-    backgroundColor: Colors.card,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  demoDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: Colors.primary,
-  },
-  demoPillText: {
-    fontSize: 12,
     fontWeight: '700',
     color: Colors.text,
   },

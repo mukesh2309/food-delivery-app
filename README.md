@@ -54,8 +54,6 @@ skills/              # Design system, navigation, components, screen states
    | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase anon/public key |
    | `EXPO_PUBLIC_RAZORPAY_KEY_ID` | Razorpay Test Key ID (`rzp_test_...`) |
 
-   > Without `.env`, the app runs in **Demo Mode** with realistic sample restaurants, menus, cart, checkout (COD), orders, and an interactive Customer/Admin role switcher so you can preview the full UI immediately.
-
 4. **Create Supabase tables & seed data:**
    - Run [supabase/schema.sql](supabase/schema.sql) in your Supabase **SQL Editor**.
    - This creates all 6 tables (`profiles` with `role` `'customer' | 'admin'`, `categories`, `restaurants`, `menu_items`, `orders`, `order_items`), enables **Row Level Security**, enables **Realtime** on `orders`, and seeds 6 categories, 8 restaurants, and 40 menu items.

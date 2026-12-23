@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { queryClient } from '@/lib/queryClient';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import { useDemoStore } from '@/store/demoStore';
 
 export type ProtectedRoute = '/checkout' | '/orders' | '/profile' | '/admin';
 
@@ -12,33 +11,12 @@ interface AuthState {
   session: Session | null;
   user: User | null;
   isLoading: boolean;
-  isDemoMode: boolean;
   signOut: () => Promise<void>;
 }
-
-const DEMO_USER = {
-  id: 'demo-user',
-  email: 'demo@foodapp.local',
-  app_metadata: {},
-  user_metadata: { name: 'Aarav Sharma' },
-  aud: 'authenticated',
-  created_at: '2026-01-01T00:00:00Z',
-} as User;
-
-const DEMO_SESSION = {
-  access_token: 'demo-access-token',
-  refresh_token: 'demo-refresh-token',
-  expires_in: 3600,
-  token_type: 'bearer',
-  user: DEMO_USER,
-} as Session;
 
 export function useAuth(): AuthState {
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(isSupabaseConfigured);
-
-  const demoSignedIn = useDemoStore((state) => state.isSignedIn);
-  const setDemoSignedIn = useDemoStore((state) => state.setSignedIn);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -76,31 +54,18 @@ export function useAuth(): AuthState {
   }, []);
 
   const signOut = useCallback(async () => {
-    if (!isSupabaseConfigured) {
-      setDemoSignedIn(false);
-      return;
+    if (isSupabaseConfigured) {
+      await supabase.auth.signOut();
     }
-    await supabase.auth.signOut();
     queryClient.removeQueries({ queryKey: ['profile'] });
     queryClient.removeQueries({ queryKey: ['orders'] });
     queryClient.removeQueries({ queryKey: ['admin_orders'] });
-  }, [setDemoSignedIn]);
-
-  if (!isSupabaseConfigured) {
-    return {
-      session: demoSignedIn ? DEMO_SESSION : null,
-      user: demoSignedIn ? DEMO_USER : null,
-      isLoading: false,
-      isDemoMode: true,
-      signOut,
-    };
-  }
+  }, []);
 
   return {
     session,
     user: session?.user ?? null,
     isLoading,
-    isDemoMode: false,
     signOut,
   };
 }
