@@ -1,11 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  FadeInDown,
-  FadeOutRight,
-  LinearTransition,
-} from 'react-native-reanimated';
 
 import { QuantityStepper } from '@/components/QuantityStepper';
 import { Colors, Shadows } from '@/lib/theme';
@@ -28,11 +23,7 @@ export function CartItemRow({
   const lineTotal = Math.round(menuItem.price * quantity);
 
   return (
-    <Animated.View
-      entering={FadeInDown.duration(260).springify()}
-      exiting={FadeOutRight.duration(220)}
-      layout={LinearTransition.springify()}
-      style={[styles.card, Shadows.card]}>
+    <View style={[styles.card, Shadows.card]}>
       <Image
         source={menuItem.image_url ? { uri: menuItem.image_url } : undefined}
         style={styles.image}
@@ -80,7 +71,7 @@ export function CartItemRow({
           />
         </View>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 

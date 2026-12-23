@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Colors, Shadows } from '@/lib/theme';
+import { Colors } from '@/lib/theme';
 
 interface LoadingSkeletonProps {
   count?: number;
@@ -32,7 +32,7 @@ export function LoadingSkeleton({ count = 3 }: LoadingSkeletonProps) {
   return (
     <View style={styles.list}>
       {Array.from({ length: count }).map((_, index) => (
-        <View key={index} style={[styles.card, Shadows.card]}>
+        <View key={index} style={styles.card}>
           <View style={styles.imagePlaceholder} />
           <View style={styles.body}>
             <View style={styles.row}>
@@ -71,6 +71,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: 'hidden',
     position: 'relative',
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.04)',
   },
   imagePlaceholder: {
     width: '100%',
