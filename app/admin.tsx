@@ -23,12 +23,14 @@ import {
   type AdminOrderSummary,
   createMenuItem,
   fetchAllOrdersAdmin,
+  fetchProfile,
   fetchRestaurants,
   queryKeys,
   updateOrderStatus,
 } from '@/lib/queries';
 import { queryClient } from '@/lib/queryClient';
-import { isAdminUser, useRequireAuth } from '@/lib/useAuth';
+import { useRequireAuth } from '@/lib/useAuth';
+import { useDemoStore } from '@/store/demoStore';
 import type { OrderStatus, Restaurant } from '@/types';
 
 type AdminTab = 'orders' | 'add_food';
@@ -43,8 +45,13 @@ function ChipSeparator() {
 
 export default function AdminScreen() {
   const router = useRouter();
-  const { session, user, isLoading: isAuthLoading } = useRequireAuth('/admin');
-  const isAdmin = isAdminUser(user?.email);
+  const {
+    session,
+    user,
+    isLoading: isAuthLoading,
+    isDemoMode,
+  } = useRequireAuth('/admin');
+  const demoRole = useDemoStore((state) => state.profile.role);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('orders');
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
@@ -64,6 +71,16 @@ export default function AdminScreen() {
   }>({});
   const [foodSuccessMessage, setFoodSuccessMessage] = useState('');
   const [foodErrorMessage, setFoodErrorMessage] = useState('');
+
+  const profileQuery = useQuery({
+    queryKey: queryKeys.profile(user?.id ?? ''),
+    queryFn: () => fetchProfile(user!.id),
+    enabled: Boolean(user?.id),
+  });
+
+  const isAdmin = isDemoMode
+    ? demoRole === 'admin'
+    : profileQuery.data?.role === 'admin';
 
   const ordersQuery = useQuery({
     queryKey: queryKeys.adminOrders,
@@ -170,7 +187,7 @@ export default function AdminScreen() {
     });
   };
 
-  if (isAuthLoading || !session) {
+  if (isAuthLoading || !session || (!isDemoMode && profileQuery.isLoading)) {
     return (
       <ScreenContainer
         style={styles.screen}
@@ -187,7 +204,7 @@ export default function AdminScreen() {
         edges={['bottom', 'left', 'right']}>
         <EmptyState
           iconName="lock-closed-outline"
-          message="Admin access is restricted to the configured admin account."
+          message="Admin access requires a profile with role = 'admin'."
           actionLabel="Back to Profile"
           onAction={() => router.replace('/profile')}
         />

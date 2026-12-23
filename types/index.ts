@@ -1,3 +1,5 @@
+export type UserRole = 'customer' | 'admin';
+
 export type OrderStatus =
   | 'placed'
   | 'preparing'
@@ -10,6 +12,7 @@ export interface Profile {
   name: string;
   phone: string | null;
   address: string | null;
+  role: UserRole;
 }
 
 export interface Category {

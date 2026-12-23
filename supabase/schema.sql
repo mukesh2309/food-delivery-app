@@ -1,5 +1,6 @@
 -- Run this in Supabase Dashboard -> SQL Editor.
--- IMPORTANT: Replace 'admin@example.com' below with your real admin email (matching EXPO_PUBLIC_ADMIN_EMAIL in .env).
+-- To make any user an admin after they sign up, open Table Editor -> profiles and set role = 'admin',
+-- or run: update public.profiles set role = 'admin' where id = '<USER_UUID>';
 
 create extension if not exists "pgcrypto";
 
@@ -8,7 +9,8 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   name text not null,
   phone text,
-  address text
+  address text,
+  role text not null default 'customer' check (role in ('customer', 'admin'))
 );
 
 create table if not exists public.categories (
@@ -55,7 +57,34 @@ create table if not exists public.order_items (
   price int not null
 );
 
--- 2. Enable Row Level Security
+-- 2. Security helpers (avoid RLS recursion and block role self-escalation)
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
+
+create or replace function public.get_my_role()
+returns text
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select role
+  from public.profiles
+  where id = auth.uid();
+$$;
+
+-- 3. Enable Row Level Security
 alter table public.profiles enable row level security;
 alter table public.categories enable row level security;
 alter table public.restaurants enable row level security;
@@ -79,7 +108,7 @@ create policy "Public can read menu_items"
   on public.menu_items for select
   using (true);
 
--- Customer profile policies
+-- Customer profile policies (users cannot promote themselves to admin)
 drop policy if exists "Users can read own profile" on public.profiles;
 create policy "Users can read own profile"
   on public.profiles for select
@@ -88,12 +117,13 @@ create policy "Users can read own profile"
 drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can insert own profile"
   on public.profiles for insert
-  with check (auth.uid() = id);
+  with check (auth.uid() = id and role = 'customer');
 
 drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile"
   on public.profiles for update
-  using (auth.uid() = id);
+  using (auth.uid() = id)
+  with check (auth.uid() = id and role = public.get_my_role());
 
 -- Customer orders policies
 drop policy if exists "Users can read own orders" on public.orders;
@@ -126,36 +156,36 @@ create policy "Users can insert own order_items"
     )
   );
 
--- Admin policies (UPDATE the email below to match EXPO_PUBLIC_ADMIN_EMAIL)
+-- Admin policies (driven by profiles.role = 'admin')
 drop policy if exists "Admin can read all profiles" on public.profiles;
 create policy "Admin can read all profiles"
   on public.profiles for select
-  using ((auth.jwt() ->> 'email') = 'admin@example.com');
+  using (public.is_admin());
 
 drop policy if exists "Admin can read all orders" on public.orders;
 create policy "Admin can read all orders"
   on public.orders for select
-  using ((auth.jwt() ->> 'email') = 'admin@example.com');
+  using (public.is_admin());
 
 drop policy if exists "Admin can update orders" on public.orders;
 create policy "Admin can update orders"
   on public.orders for update
-  using ((auth.jwt() ->> 'email') = 'admin@example.com');
+  using (public.is_admin());
 
 drop policy if exists "Admin can insert menu_items" on public.menu_items;
 create policy "Admin can insert menu_items"
   on public.menu_items for insert
-  with check ((auth.jwt() ->> 'email') = 'admin@example.com');
+  with check (public.is_admin());
 
 drop policy if exists "Admin can insert restaurants" on public.restaurants;
 create policy "Admin can insert restaurants"
   on public.restaurants for insert
-  with check ((auth.jwt() ->> 'email') = 'admin@example.com');
+  with check (public.is_admin());
 
--- 3. Enable Realtime on orders
+-- 4. Enable Realtime on orders
 alter publication supabase_realtime add table public.orders;
 
--- 4. Seed Data: 6 categories, 8 restaurants, 5 menu items each
+-- 5. Seed Data: 6 categories, 8 restaurants, 5 menu items each
 insert into public.categories (id, name, image_url) values
   ('11111111-1111-1111-1111-111111111101', 'Biryani', 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=400'),
   ('11111111-1111-1111-1111-111111111102', 'Pizza', 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=400'),
