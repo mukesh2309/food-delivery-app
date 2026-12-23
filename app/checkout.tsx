@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { AppInput } from '@/components/AppInput';
@@ -35,6 +36,7 @@ type PaymentMethod = 'razorpay' | 'cod';
 
 export default function CheckoutScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { session, user, isLoading: isAuthLoading } = useRequireAuth(
     '/checkout'
   );
@@ -190,9 +192,7 @@ export default function CheckoutScreen() {
   const customerPhone = profileQuery.data?.phone ?? '';
 
   return (
-    <ScreenContainer
-      style={styles.screen}
-      edges={['bottom', 'left', 'right']}>
+    <ScreenContainer style={styles.screen} edges={['left', 'right']}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -337,7 +337,12 @@ export default function CheckoutScreen() {
           </View>
         </ScrollView>
 
-        <View style={[styles.bottomBar, Shadows.card]}>
+        <View
+          style={[
+            styles.bottomBar,
+            Shadows.card,
+            { paddingBottom: Math.max(insets.bottom, 16) },
+          ]}>
           <PrimaryButton
             title={
               paymentMethod === 'razorpay'
@@ -476,9 +481,8 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     marginHorizontal: -16,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 14,
+    paddingHorizontal: 20,
+    paddingTop: 16,
     backgroundColor: Colors.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
