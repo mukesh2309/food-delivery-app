@@ -1,15 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { fetchProfile, queryKeys } from '@/lib/queries';
 import { queryClient } from '@/lib/queryClient';
+import { Colors, Gradients, Shadows } from '@/lib/theme';
 import { useRequireAuth } from '@/lib/useAuth';
 import { useDemoStore } from '@/store/demoStore';
 import type { UserRole } from '@/types';
@@ -74,35 +77,86 @@ export default function ProfileScreen() {
     ? demoRole
     : (profile?.role ?? 'customer');
   const showAdminEntry = currentRole === 'admin';
+  const initials = displayName.trim().charAt(0).toUpperCase() || 'U';
 
   return (
     <ScreenContainer style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
-        <View style={styles.headerRow}>
-          <Text style={styles.title}>Profile</Text>
-          <View
-            style={[
-              styles.rolePill,
-              currentRole === 'admin' && styles.rolePillAdmin,
-            ]}>
-            <Text
-              style={[
-                styles.rolePillText,
-                currentRole === 'admin' && styles.rolePillAdminText,
-              ]}>
-              {currentRole === 'admin' ? 'Admin' : 'Customer'}
-            </Text>
-          </View>
-        </View>
+        <Text style={styles.title}>Profile</Text>
+
+        {profileQuery.isLoading ? (
+          <LoadingSkeleton count={2} />
+        ) : profileQuery.isError ? (
+          <EmptyState
+            iconName="alert-circle-outline"
+            message="Could not load your profile details. Please try again."
+            actionLabel="Retry"
+            onAction={() => void profileQuery.refetch()}
+          />
+        ) : (
+          <>
+            <LinearGradient
+              colors={[...Gradients.promo]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[styles.heroCard, Shadows.brand]}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{initials}</Text>
+              </View>
+              <View style={styles.identityWrap}>
+                <Text style={styles.name}>{displayName}</Text>
+                <Text style={styles.email}>{displayEmail}</Text>
+              </View>
+              <View style={styles.roleBadge}>
+                <Text style={styles.roleBadgeText}>
+                  {currentRole === 'admin' ? 'ADMIN' : 'MEMBER'}
+                </Text>
+              </View>
+            </LinearGradient>
+
+            <View style={[styles.card, Shadows.card]}>
+              <View style={styles.infoRow}>
+                <View style={styles.iconCircle}>
+                  <Ionicons
+                    name="call-outline"
+                    size={18}
+                    color={Colors.primary}
+                  />
+                </View>
+                <View style={styles.infoTextWrap}>
+                  <Text style={styles.infoLabel}>Phone</Text>
+                  <Text style={styles.infoValue}>
+                    {profile?.phone || 'Not added'}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.divider} />
+
+              <View style={styles.infoRow}>
+                <View style={styles.iconCircle}>
+                  <Ionicons
+                    name="location-outline"
+                    size={18}
+                    color={Colors.primary}
+                  />
+                </View>
+                <View style={styles.infoTextWrap}>
+                  <Text style={styles.infoLabel}>Saved Address</Text>
+                  <Text style={styles.infoValue}>{displayAddress}</Text>
+                </View>
+              </View>
+            </View>
+          </>
+        )}
 
         {isDemoMode ? (
-          <View style={styles.demoCard}>
-            <Text style={styles.demoTitle}>Demo Mode (No .env yet)</Text>
+          <View style={[styles.demoCard, Shadows.card]}>
+            <Text style={styles.demoTitle}>Demo Role Switcher</Text>
             <Text style={styles.demoSubtitle}>
-              Switch roles to preview Customer vs. Admin views before connecting
-              Supabase.
+              Preview Customer vs. Admin views before connecting Supabase.
             </Text>
             <View style={styles.roleSwitchRow}>
               <Pressable
@@ -138,61 +192,17 @@ export default function ProfileScreen() {
           </View>
         ) : null}
 
-        {profileQuery.isLoading ? (
-          <LoadingSkeleton count={2} />
-        ) : profileQuery.isError ? (
-          <EmptyState
-            iconName="alert-circle-outline"
-            message="Could not load your profile details. Please try again."
-            actionLabel="Retry"
-            onAction={() => void profileQuery.refetch()}
-          />
-        ) : (
-          <View style={styles.card}>
-            <View style={styles.avatarRow}>
-              <View style={styles.avatar}>
-                <Ionicons name="person" size={24} color="#F97316" />
-              </View>
-              <View style={styles.identityWrap}>
-                <Text style={styles.name}>{displayName}</Text>
-                <Text style={styles.email}>{displayEmail}</Text>
-              </View>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.infoRow}>
-              <Ionicons name="call-outline" size={18} color="#667085" />
-              <View style={styles.infoTextWrap}>
-                <Text style={styles.infoLabel}>Phone</Text>
-                <Text style={styles.infoValue}>
-                  {profile?.phone || 'Not added'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.infoRow}>
-              <Ionicons name="location-outline" size={18} color="#667085" />
-              <View style={styles.infoTextWrap}>
-                <Text style={styles.infoLabel}>Saved Address</Text>
-                <Text style={styles.infoValue}>{displayAddress}</Text>
-              </View>
-            </View>
-          </View>
-        )}
-
         {showAdminEntry ? (
-          <Pressable
-            style={styles.adminRow}
-            onPress={() => router.push('/admin')}>
+          <AnimatedPressable
+            style={[styles.adminRow, Shadows.card]}
+            onPress={() => router.push('/admin')}
+            scaleTo={0.98}>
             <View style={styles.adminLeft}>
-              <View style={styles.adminIcon}>
-                <Ionicons
-                  name="shield-checkmark-outline"
-                  size={20}
-                  color="#F97316"
-                />
-              </View>
+              <LinearGradient
+                colors={[...Gradients.brand]}
+                style={styles.adminIcon}>
+                <Ionicons name="shield-checkmark" size={20} color="#FFFFFF" />
+              </LinearGradient>
               <View style={styles.adminTextWrap}>
                 <Text style={styles.adminTitle}>Admin Panel</Text>
                 <Text style={styles.adminSubtitle}>
@@ -200,8 +210,8 @@ export default function ProfileScreen() {
                 </Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={20} color="#667085" />
-          </Pressable>
+            <Ionicons name="chevron-forward" size={20} color={Colors.muted} />
+          </AnimatedPressable>
         ) : null}
 
         <PrimaryButton
@@ -221,147 +231,138 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     gap: 16,
-    paddingBottom: 96,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+    paddingBottom: 104,
   },
   title: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
-  rolePill: {
+  heroCard: {
+    borderRadius: 20,
+    padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  avatar: {
+    width: 52,
+    height: 52,
     borderRadius: 999,
-    paddingHorizontal: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.24)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  identityWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  name: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  email: {
+    fontSize: 13,
+    color: '#FFFFFF',
+    opacity: 0.9,
+  },
+  roleBadge: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
   },
-  rolePillAdmin: {
-    backgroundColor: '#FFF7ED',
-    borderColor: '#FED7AA',
+  roleBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: Colors.primaryDark,
   },
-  rolePillText: {
+  card: {
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    padding: 16,
+    gap: 14,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: Colors.surface,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  iconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: Colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  infoLabel: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#667085',
+    color: Colors.muted,
   },
-  rolePillAdminText: {
-    color: '#C2410C',
+  infoValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.text,
   },
   demoCard: {
-    backgroundColor: '#FFF7ED',
-    borderWidth: 1,
-    borderColor: '#FED7AA',
-    borderRadius: 16,
-    padding: 12,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    padding: 16,
     gap: 8,
   },
   demoTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#C2410C',
+    color: Colors.text,
   },
   demoSubtitle: {
     fontSize: 12,
-    color: '#667085',
+    color: Colors.muted,
   },
   roleSwitchRow: {
     flexDirection: 'row',
-    gap: 8,
-    marginTop: 4,
+    gap: 10,
+    marginTop: 6,
   },
   roleOption: {
     flex: 1,
     minHeight: 44,
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   roleOptionActive: {
-    backgroundColor: '#F97316',
-    borderColor: '#F97316',
+    backgroundColor: Colors.primary,
   },
   roleOptionText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#101828',
+    fontWeight: '700',
+    color: Colors.text,
   },
   roleOptionTextActive: {
     color: '#FFFFFF',
   },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
-    padding: 16,
-    gap: 16,
-  },
-  avatarRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 999,
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  identityWrap: {
-    flex: 1,
-    gap: 4,
-  },
-  name: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#101828',
-  },
-  email: {
-    fontSize: 14,
-    color: '#667085',
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#EAECF0',
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  infoTextWrap: {
-    flex: 1,
-    gap: 4,
-  },
-  infoLabel: {
-    fontSize: 12,
-    color: '#667085',
-  },
-  infoValue: {
-    fontSize: 14,
-    color: '#101828',
-  },
   adminRow: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
-    padding: 12,
-    minHeight: 52,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    padding: 14,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -376,22 +377,21 @@ const styles = StyleSheet.create({
   adminIcon: {
     width: 44,
     height: 44,
-    borderRadius: 12,
-    backgroundColor: '#FFF7ED',
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   adminTextWrap: {
     flex: 1,
-    gap: 4,
+    gap: 2,
   },
   adminTitle: {
     fontSize: 15,
-    fontWeight: '600',
-    color: '#101828',
+    fontWeight: '700',
+    color: Colors.text,
   },
   adminSubtitle: {
     fontSize: 12,
-    color: '#667085',
+    color: Colors.muted,
   },
 });

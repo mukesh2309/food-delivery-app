@@ -1,14 +1,17 @@
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { StatusBadge } from '@/components/StatusBadge';
 import type { AdminOrderSummary } from '@/lib/queries';
+import { Colors, Shadows } from '@/lib/theme';
 import type { OrderStatus } from '@/types';
 
 interface AdminOrderCardProps {
   order: AdminOrderSummary;
   isUpdating: boolean;
   onAdvanceStatus: (orderId: string, nextStatus: OrderStatus) => void;
+  index?: number;
 }
 
 const NEXT_STATUS_CONFIG: Partial<
@@ -34,13 +37,18 @@ export function AdminOrderCard({
   order,
   isUpdating,
   onAdvanceStatus,
+  index = 0,
 }: AdminOrderCardProps) {
   const nextAction = NEXT_STATUS_CONFIG[order.status];
   const itemLabel =
     order.item_count === 1 ? '1 item' : `${order.item_count} items`;
 
   return (
-    <View style={styles.card}>
+    <Animated.View
+      entering={FadeInDown.delay(Math.min(index, 6) * 45)
+        .duration(300)
+        .springify()}
+      style={[styles.card, Shadows.card]}>
       <View style={styles.topRow}>
         <View style={styles.customerWrap}>
           <Text style={styles.customerName} numberOfLines={1}>
@@ -68,17 +76,15 @@ export function AdminOrderCard({
           disabled={isUpdating}
         />
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
-    padding: 12,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    padding: 16,
     gap: 12,
   },
   topRow: {
@@ -92,33 +98,33 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   customerName: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#101828',
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.text,
   },
   date: {
     fontSize: 12,
-    color: '#667085',
+    color: Colors.muted,
   },
   address: {
     fontSize: 13,
-    color: '#667085',
+    color: Colors.muted,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    borderTopColor: '#EAECF0',
-    paddingTop: 8,
+    borderTopColor: Colors.surface,
+    paddingTop: 10,
   },
   itemCount: {
     fontSize: 13,
-    color: '#667085',
+    color: Colors.muted,
   },
   total: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
 });

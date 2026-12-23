@@ -1,6 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 
+import { Colors, Shadows } from '@/lib/theme';
 import type { OrderStatus } from '@/types';
 
 interface OrderStatusTrackerProps {
@@ -19,33 +27,75 @@ const STEPS: StepConfig[] = [
     key: 'placed',
     title: 'Placed',
     subtitle: 'We received your order',
-    icon: 'receipt-outline',
+    icon: 'receipt',
   },
   {
     key: 'preparing',
     title: 'Preparing',
     subtitle: 'Restaurant is cooking your food',
-    icon: 'restaurant-outline',
+    icon: 'restaurant',
   },
   {
     key: 'on_the_way',
     title: 'On the way',
     subtitle: 'Delivery partner is heading to you',
-    icon: 'bicycle-outline',
+    icon: 'bicycle',
   },
   {
     key: 'delivered',
     title: 'Delivered',
     subtitle: 'Enjoy your meal!',
-    icon: 'checkmark-circle-outline',
+    icon: 'checkmark-circle',
   },
 ];
+
+function PulsingCircle({
+  bg,
+  icon,
+  isCurrent,
+  isCompleted,
+}: {
+  bg: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  isCurrent: boolean;
+  isCompleted: boolean;
+}) {
+  const pulse = useSharedValue(1);
+
+  useEffect(() => {
+    if (!isCurrent) {
+      pulse.value = 1;
+      return;
+    }
+    pulse.value = withRepeat(withTiming(1.16, { duration: 900 }), -1, true);
+  }, [isCurrent, pulse]);
+
+  const pulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulse.value }],
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        styles.circle,
+        { backgroundColor: bg },
+        isCurrent && Shadows.brand,
+        pulseStyle,
+      ]}>
+      <Ionicons
+        name={icon}
+        size={16}
+        color={isCompleted ? '#FFFFFF' : Colors.muted}
+      />
+    </Animated.View>
+  );
+}
 
 export function OrderStatusTracker({ status }: OrderStatusTrackerProps) {
   if (status === 'cancelled') {
     return (
-      <View style={styles.cancelledCard}>
-        <Ionicons name="close-circle" size={24} color="#B42318" />
+      <View style={[styles.cancelledCard, Shadows.card]}>
+        <Ionicons name="close-circle" size={26} color={Colors.error} />
         <View style={styles.cancelledTextWrap}>
           <Text style={styles.cancelledTitle}>Order Cancelled</Text>
           <Text style={styles.cancelledSubtitle}>
@@ -59,8 +109,8 @@ export function OrderStatusTracker({ status }: OrderStatusTrackerProps) {
   const activeIndex = STEPS.findIndex((step) => step.key === status);
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.sectionTitle}>Order Status</Text>
+    <View style={[styles.card, Shadows.card]}>
+      <Text style={styles.sectionTitle}>Order Progress</Text>
 
       <View style={styles.stepsList}>
         {STEPS.map((step, index) => {
@@ -70,34 +120,22 @@ export function OrderStatusTracker({ status }: OrderStatusTrackerProps) {
           const isLast = index === STEPS.length - 1;
 
           const circleBg = isDeliveredStep
-            ? '#067647'
+            ? Colors.success
             : isCompleted
-              ? '#F97316'
-              : '#F9FAFB';
-          const circleBorder = isDeliveredStep
-            ? '#067647'
-            : isCompleted
-              ? '#F97316'
-              : '#EAECF0';
-          const lineColor = index < activeIndex ? '#F97316' : '#EAECF0';
+              ? Colors.primary
+              : Colors.surface;
+          const lineColor =
+            index < activeIndex ? Colors.primary : Colors.surface;
 
           return (
             <View key={step.key} style={styles.stepRow}>
               <View style={styles.railColumn}>
-                <View
-                  style={[
-                    styles.circle,
-                    {
-                      backgroundColor: circleBg,
-                      borderColor: circleBorder,
-                    },
-                  ]}>
-                  <Ionicons
-                    name={step.icon}
-                    size={16}
-                    color={isCompleted ? '#FFFFFF' : '#667085'}
-                  />
-                </View>
+                <PulsingCircle
+                  bg={circleBg}
+                  icon={step.icon}
+                  isCurrent={isCurrent}
+                  isCompleted={isCompleted}
+                />
                 {!isLast ? (
                   <View
                     style={[styles.connector, { backgroundColor: lineColor }]}
@@ -112,7 +150,6 @@ export function OrderStatusTracker({ status }: OrderStatusTrackerProps) {
                     style={[
                       styles.stepTitle,
                       isCompleted && styles.stepTitleActive,
-                      isCurrent && styles.stepTitleCurrent,
                     ]}>
                     {step.title}
                   </Text>
@@ -127,7 +164,7 @@ export function OrderStatusTracker({ status }: OrderStatusTrackerProps) {
                           styles.currentPillText,
                           isDeliveredStep && styles.deliveredPillText,
                         ]}>
-                        Current
+                        {isDeliveredStep ? 'Completed' : 'In progress'}
                       </Text>
                     </View>
                   ) : null}
@@ -144,47 +181,45 @@ export function OrderStatusTracker({ status }: OrderStatusTrackerProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
     padding: 16,
     gap: 16,
   },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
   stepsList: {
     gap: 0,
   },
   stepRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 14,
   },
   railColumn: {
     alignItems: 'center',
-    width: 32,
+    width: 36,
   },
   circle: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     borderRadius: 999,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   connector: {
-    width: 2,
+    width: 3,
     flex: 1,
     minHeight: 24,
     marginVertical: 4,
+    borderRadius: 999,
   },
   stepContent: {
     flex: 1,
     gap: 4,
-    paddingTop: 4,
+    paddingTop: 6,
   },
   stepSpacing: {
     paddingBottom: 20,
@@ -198,43 +233,36 @@ const styles = StyleSheet.create({
   stepTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#667085',
+    color: Colors.muted,
   },
   stepTitleActive: {
-    color: '#101828',
-  },
-  stepTitleCurrent: {
+    color: Colors.text,
     fontWeight: '700',
   },
   stepSubtitle: {
     fontSize: 12,
-    color: '#667085',
+    color: Colors.muted,
   },
   currentPill: {
-    backgroundColor: '#FFF7ED',
-    borderWidth: 1,
-    borderColor: '#FED7AA',
+    backgroundColor: Colors.primarySoft,
     borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
   },
   currentPillText: {
     fontSize: 11,
-    fontWeight: '600',
-    color: '#C2410C',
+    fontWeight: '700',
+    color: Colors.primaryDark,
   },
   deliveredPill: {
-    backgroundColor: '#ECFDF3',
-    borderColor: '#ABEFC6',
+    backgroundColor: Colors.successSoft,
   },
   deliveredPillText: {
-    color: '#067647',
+    color: Colors.success,
   },
   cancelledCard: {
-    backgroundColor: '#FEF3F2',
-    borderWidth: 1,
-    borderColor: '#FECDCA',
-    borderRadius: 16,
+    backgroundColor: Colors.errorSoft,
+    borderRadius: 20,
     padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -247,10 +275,10 @@ const styles = StyleSheet.create({
   cancelledTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#B42318',
+    color: Colors.error,
   },
   cancelledSubtitle: {
     fontSize: 13,
-    color: '#B42318',
+    color: Colors.error,
   },
 });

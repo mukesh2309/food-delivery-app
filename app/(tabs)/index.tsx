@@ -1,9 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { CategoryChip } from '@/components/CategoryChip';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingSkeleton } from '@/components/LoadingSkeleton';
@@ -16,6 +19,7 @@ import {
   queryKeys,
 } from '@/lib/queries';
 import { isSupabaseConfigured } from '@/lib/supabase';
+import { Colors, Gradients, Shadows } from '@/lib/theme';
 import type { Category, Restaurant } from '@/types';
 
 const ALL_CATEGORY: Category = {
@@ -77,21 +81,31 @@ export default function HomeScreen() {
 
   const renderListHeader = () => (
     <View style={styles.listHeader}>
-      <View style={styles.promoBanner}>
-        <View style={styles.promoTextWrap}>
-          <View style={styles.promoTag}>
-            <Ionicons name="sparkles" size={12} color="#C2410C" />
-            <Text style={styles.promoTagText}>LIMITED OFFER</Text>
+      <Animated.View entering={FadeIn.duration(350)}>
+        <LinearGradient
+          colors={[...Gradients.promo]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.promoBanner, Shadows.brand]}>
+          <View style={styles.decorCircleLarge} />
+          <View style={styles.decorCircleSmall} />
+
+          <View style={styles.promoTextWrap}>
+            <View style={styles.promoTag}>
+              <Ionicons name="sparkles" size={12} color={Colors.primaryDark} />
+              <Text style={styles.promoTagText}>HOT DEAL</Text>
+            </View>
+            <Text style={styles.promoTitle}>FREE DELIVERY above Rs.299</Text>
+            <Text style={styles.promoSubtitle}>
+              Hot meals from top kitchens in 20–30 mins
+            </Text>
           </View>
-          <Text style={styles.promoTitle}>FREE DELIVERY above Rs.299</Text>
-          <Text style={styles.promoSubtitle}>
-            Fresh food delivered fast from top local kitchens
-          </Text>
-        </View>
-        <View style={styles.promoIconBox}>
-          <Ionicons name="fast-food" size={28} color="#FFFFFF" />
-        </View>
-      </View>
+
+          <View style={styles.promoIconBox}>
+            <Ionicons name="flame" size={28} color="#FFFFFF" />
+          </View>
+        </LinearGradient>
+      </Animated.View>
 
       <View style={styles.categoriesSection}>
         <Text style={styles.sectionTitle}>What are you craving?</Text>
@@ -113,15 +127,18 @@ export default function HomeScreen() {
           )}
           ItemSeparatorComponent={ChipSeparator}
           showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsContent}
         />
       </View>
 
       <View style={styles.sectionHeaderRow}>
-        <Text style={styles.sectionTitle}>Popular Restaurants</Text>
-        <Text style={styles.countText}>
-          {restaurants.length}{' '}
-          {restaurants.length === 1 ? 'place' : 'places'}
-        </Text>
+        <Text style={styles.sectionTitle}>Popular near you</Text>
+        <View style={styles.countBadge}>
+          <Text style={styles.countText}>
+            {restaurants.length}{' '}
+            {restaurants.length === 1 ? 'kitchen' : 'kitchens'}
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -163,32 +180,47 @@ export default function HomeScreen() {
   return (
     <ScreenContainer style={styles.container}>
       <View style={styles.locationHeader}>
-        <View style={styles.locationIcon}>
-          <Ionicons name="location" size={20} color="#F97316" />
-        </View>
+        <LinearGradient
+          colors={[...Gradients.brand]}
+          style={[styles.locationIcon, Shadows.brand]}>
+          <Ionicons name="location" size={20} color="#FFFFFF" />
+        </LinearGradient>
+
         <View style={styles.locationTextWrap}>
           <Text style={styles.locationCaption}>Delivering to</Text>
-          <Text style={styles.locationTitle} numberOfLines={1}>
-            Indiranagar, Bengaluru
-          </Text>
-        </View>
-        {!isSupabaseConfigured ? (
-          <View style={styles.demoPill}>
-            <Text style={styles.demoPillText}>Demo</Text>
+          <View style={styles.locationRow}>
+            <Text style={styles.locationTitle} numberOfLines={1}>
+              Indiranagar, Bengaluru
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={Colors.muted} />
           </View>
+        </View>
+
+        {!isSupabaseConfigured ? (
+          <AnimatedPressable
+            style={[styles.demoPill, Shadows.subtle]}
+            onPress={() => router.push('/profile')}
+            scaleTo={0.94}>
+            <View style={styles.demoDot} />
+            <Text style={styles.demoPillText}>Demo</Text>
+          </AnimatedPressable>
         ) : null}
       </View>
 
       <SearchBar
-        placeholder="Search restaurants and dishes"
+        placeholder="Search biryani, pizza, burgers..."
         onPress={() => router.push('/search')}
       />
 
       <FlatList<Restaurant>
         data={isInitialLoading || restaurantsQuery.isError ? [] : restaurants}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <RestaurantCard restaurant={item} onPress={handleRestaurantPress} />
+        renderItem={({ item, index }) => (
+          <RestaurantCard
+            restaurant={item}
+            index={index}
+            onPress={handleRestaurantPress}
+          />
         )}
         ListHeaderComponent={renderListHeader()}
         ListEmptyComponent={renderEmptyOrState()}
@@ -204,7 +236,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 12,
+    gap: 14,
   },
   locationHeader: {
     flexDirection: 'row',
@@ -214,51 +246,80 @@ const styles = StyleSheet.create({
   locationIcon: {
     width: 44,
     height: 44,
-    borderRadius: 12,
-    backgroundColor: '#FFF7ED',
-    borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   locationTextWrap: {
     flex: 1,
-    gap: 4,
+    gap: 2,
   },
   locationCaption: {
     fontSize: 12,
-    color: '#667085',
+    color: Colors.muted,
+    fontWeight: '500',
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   locationTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#101828',
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.text,
   },
   demoPill: {
-    backgroundColor: '#FFF7ED',
-    borderWidth: 1,
-    borderColor: '#FED7AA',
+    backgroundColor: Colors.card,
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  demoDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: Colors.primary,
   },
   demoPillText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#C2410C',
+    fontWeight: '700',
+    color: Colors.text,
   },
   listHeader: {
-    gap: 16,
-    marginBottom: 12,
+    gap: 18,
+    marginBottom: 14,
   },
   promoBanner: {
-    backgroundColor: '#F97316',
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 20,
+    padding: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  decorCircleLarge: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    right: -20,
+    top: -36,
+  },
+  decorCircleSmall: {
+    position: 'absolute',
+    width: 72,
+    height: 72,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    right: 60,
+    bottom: -30,
   },
   promoTextWrap: {
     flex: 1,
@@ -268,7 +329,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     backgroundColor: '#FFFFFF',
     borderRadius: 999,
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     flexDirection: 'row',
     alignItems: 'center',
@@ -277,12 +338,13 @@ const styles = StyleSheet.create({
   },
   promoTagText: {
     fontSize: 10,
-    fontWeight: '700',
-    color: '#C2410C',
+    fontWeight: '800',
+    color: Colors.primaryDark,
+    letterSpacing: 0.4,
   },
   promoTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '800',
     color: '#FFFFFF',
   },
   promoSubtitle: {
@@ -291,15 +353,18 @@ const styles = StyleSheet.create({
     opacity: 0.92,
   },
   promoIconBox: {
-    width: 52,
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: '#C2410C',
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   categoriesSection: {
     gap: 12,
+  },
+  chipsContent: {
+    paddingVertical: 4,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -307,21 +372,28 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
+  },
+  countBadge: {
+    backgroundColor: Colors.surface,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
   countText: {
     fontSize: 12,
-    color: '#667085',
+    fontWeight: '600',
+    color: Colors.muted,
   },
   listContent: {
-    paddingBottom: 96,
+    paddingBottom: 104,
   },
   cardSeparator: {
-    height: 12,
+    height: 14,
   },
   chipSeparator: {
-    width: 8,
+    width: 10,
   },
 });

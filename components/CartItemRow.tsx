@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { QuantityStepper } from '@/components/QuantityStepper';
+import { Colors, Shadows } from '@/lib/theme';
 import type { CartItem } from '@/store/cartStore';
 
 interface CartItemRowProps {
@@ -22,7 +24,9 @@ export function CartItemRow({
   const lineTotal = Math.round(menuItem.price * quantity);
 
   return (
-    <View style={styles.card}>
+    <Animated.View
+      entering={FadeInDown.duration(260).springify()}
+      style={[styles.card, Shadows.card]}>
       <Image
         source={menuItem.image_url ? { uri: menuItem.image_url } : undefined}
         style={styles.image}
@@ -53,7 +57,7 @@ export function CartItemRow({
             style={styles.removeButton}
             onPress={onRemove}
             accessibilityLabel={`Remove ${menuItem.name}`}>
-            <Ionicons name="trash-outline" size={18} color="#B42318" />
+            <Ionicons name="trash-outline" size={18} color={Colors.error} />
           </Pressable>
         </View>
 
@@ -70,25 +74,23 @@ export function CartItemRow({
           />
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
+    backgroundColor: Colors.card,
+    borderRadius: 18,
     padding: 12,
     flexDirection: 'row',
     gap: 12,
   },
   image: {
-    width: 72,
-    height: 72,
-    borderRadius: 12,
-    backgroundColor: '#EAECF0',
+    width: 80,
+    height: 80,
+    borderRadius: 14,
+    backgroundColor: Colors.surface,
   },
   content: {
     flex: 1,
@@ -110,15 +112,15 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 4,
-    borderWidth: 1,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
   vegBorder: {
-    borderColor: '#067647',
+    borderColor: Colors.success,
   },
   nonVegBorder: {
-    borderColor: '#B42318',
+    borderColor: Colors.error,
   },
   vegDot: {
     width: 8,
@@ -126,26 +128,28 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   vegFill: {
-    backgroundColor: '#067647',
+    backgroundColor: Colors.success,
   },
   nonVegFill: {
-    backgroundColor: '#B42318',
+    backgroundColor: Colors.error,
   },
   name: {
     flex: 1,
     fontSize: 15,
-    fontWeight: '600',
-    color: '#101828',
+    fontWeight: '700',
+    color: Colors.text,
   },
   removeButton: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: 'flex-end',
+    width: 36,
+    height: 36,
+    borderRadius: 999,
+    backgroundColor: Colors.errorSoft,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   unitPrice: {
     fontSize: 12,
-    color: '#667085',
+    color: Colors.muted,
   },
   bottomRow: {
     flexDirection: 'row',
@@ -154,8 +158,8 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   lineTotal: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
 });

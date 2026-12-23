@@ -1,5 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
+
+import { Colors, Gradients, Shadows } from '@/lib/theme';
 
 interface BillSummaryProps {
   itemTotal: number;
@@ -18,8 +21,10 @@ export function BillSummary({
   isFreeDelivery,
   amountForFreeDelivery,
 }: BillSummaryProps) {
+  const progressRatio = Math.min(1, Math.max(0.06, itemTotal / 300));
+
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, Shadows.card]}>
       <Text style={styles.sectionTitle}>Bill Summary</Text>
 
       <View
@@ -27,19 +32,37 @@ export function BillSummary({
           styles.deliveryBanner,
           isFreeDelivery ? styles.bannerSuccess : styles.bannerInfo,
         ]}>
-        <Ionicons
-          name={isFreeDelivery ? 'checkmark-circle' : 'bicycle-outline'}
-          size={18}
-          color={isFreeDelivery ? '#067647' : '#C2410C'}
-        />
-        <Text
-          style={
-            isFreeDelivery ? styles.bannerSuccessText : styles.bannerInfoText
-          }>
-          {isFreeDelivery
-            ? 'FREE delivery unlocked on this order!'
-            : `Add Rs.${Math.round(amountForFreeDelivery)} more for FREE delivery`}
-        </Text>
+        <View style={styles.bannerTop}>
+          <Ionicons
+            name={isFreeDelivery ? 'checkmark-circle' : 'bicycle'}
+            size={18}
+            color={isFreeDelivery ? Colors.success : Colors.primaryDark}
+          />
+          <Text
+            style={
+              isFreeDelivery ? styles.bannerSuccessText : styles.bannerInfoText
+            }>
+            {isFreeDelivery
+              ? 'FREE delivery unlocked on this order!'
+              : `Add Rs.${Math.round(amountForFreeDelivery)} more for FREE delivery`}
+          </Text>
+        </View>
+
+        <View style={styles.progressTrack}>
+          {isFreeDelivery ? (
+            <View style={[styles.progressFill, styles.progressFull]} />
+          ) : (
+            <LinearGradient
+              colors={[...Gradients.brand]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={[
+                styles.progressFill,
+                { width: `${Math.round(progressRatio * 100)}%` },
+              ]}
+            />
+          )}
+        </View>
       </View>
 
       <View style={styles.row}>
@@ -71,45 +94,57 @@ export function BillSummary({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 16,
-    padding: 12,
+    backgroundColor: Colors.card,
+    borderRadius: 20,
+    padding: 16,
     gap: 12,
   },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
   deliveryBanner: {
+    padding: 12,
+    borderRadius: 14,
+    gap: 8,
+  },
+  bannerInfo: {
+    backgroundColor: Colors.primarySoft,
+  },
+  bannerSuccess: {
+    backgroundColor: Colors.successSoft,
+  },
+  bannerTop: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  bannerInfo: {
-    backgroundColor: '#F9FAFB',
-    borderColor: '#EAECF0',
-  },
-  bannerSuccess: {
-    backgroundColor: '#F9FAFB',
-    borderColor: '#067647',
   },
   bannerInfoText: {
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: '#C2410C',
+    color: Colors.primaryDark,
   },
   bannerSuccessText: {
     flex: 1,
     fontSize: 13,
-    fontWeight: '600',
-    color: '#067647',
+    fontWeight: '700',
+    color: Colors.success,
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(15, 23, 42, 0.08)',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  progressFull: {
+    width: '100%',
+    backgroundColor: Colors.success,
   },
   row: {
     flexDirection: 'row',
@@ -118,29 +153,30 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    color: '#667085',
+    color: Colors.muted,
   },
   value: {
     fontSize: 14,
-    color: '#101828',
+    fontWeight: '600',
+    color: Colors.text,
   },
   freeValue: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#067647',
+    fontWeight: '700',
+    color: Colors.success,
   },
   divider: {
     height: 1,
-    backgroundColor: '#EAECF0',
+    backgroundColor: Colors.surface,
   },
   totalLabel: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
   totalValue: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
   },
 });

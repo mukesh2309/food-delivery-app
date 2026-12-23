@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -29,6 +30,7 @@ import {
   updateOrderStatus,
 } from '@/lib/queries';
 import { queryClient } from '@/lib/queryClient';
+import { Colors, Gradients, Shadows } from '@/lib/theme';
 import { useRequireAuth } from '@/lib/useAuth';
 import { useDemoStore } from '@/store/demoStore';
 import type { OrderStatus, Restaurant } from '@/types';
@@ -219,35 +221,43 @@ export default function AdminScreen() {
     <ScreenContainer
       style={styles.screen}
       edges={['bottom', 'left', 'right']}>
-      <View style={styles.tabSwitch}>
+      <View style={[styles.tabSwitch, Shadows.subtle]}>
         <Pressable
-          style={[
-            styles.tabPill,
-            activeTab === 'orders' && styles.tabPillActive,
-          ]}
+          style={styles.tabPressable}
           onPress={() => setActiveTab('orders')}>
-          <Text
-            style={[
-              styles.tabLabel,
-              activeTab === 'orders' && styles.tabLabelActive,
-            ]}>
-            Orders ({orders.length})
-          </Text>
+          {activeTab === 'orders' ? (
+            <LinearGradient
+              colors={[...Gradients.brand]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.tabPill}>
+              <Text style={styles.tabLabelActive}>
+                Orders ({orders.length})
+              </Text>
+            </LinearGradient>
+          ) : (
+            <View style={styles.tabPill}>
+              <Text style={styles.tabLabel}>Orders ({orders.length})</Text>
+            </View>
+          )}
         </Pressable>
 
         <Pressable
-          style={[
-            styles.tabPill,
-            activeTab === 'add_food' && styles.tabPillActive,
-          ]}
+          style={styles.tabPressable}
           onPress={() => setActiveTab('add_food')}>
-          <Text
-            style={[
-              styles.tabLabel,
-              activeTab === 'add_food' && styles.tabLabelActive,
-            ]}>
-            Add Food
-          </Text>
+          {activeTab === 'add_food' ? (
+            <LinearGradient
+              colors={[...Gradients.brand]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.tabPill}>
+              <Text style={styles.tabLabelActive}>Add Food</Text>
+            </LinearGradient>
+          ) : (
+            <View style={styles.tabPill}>
+              <Text style={styles.tabLabel}>Add Food</Text>
+            </View>
+          )}
         </Pressable>
       </View>
 
@@ -279,9 +289,10 @@ export default function AdminScreen() {
             <FlatList<AdminOrderSummary>
               data={orders}
               keyExtractor={(item) => item.id}
-              renderItem={({ item }) => (
+              renderItem={({ item, index }) => (
                 <AdminOrderCard
                   order={item}
+                  index={index}
                   isUpdating={updatingOrderId === item.id}
                   onAdvanceStatus={handleAdvanceStatus}
                 />
@@ -330,6 +341,7 @@ export default function AdminScreen() {
                   keyExtractor={(item) => item.id}
                   showsHorizontalScrollIndicator={false}
                   ItemSeparatorComponent={ChipSeparator}
+                  contentContainerStyle={styles.chipsContent}
                   renderItem={({ item }) => (
                     <CategoryChip
                       label={item.name}
@@ -397,7 +409,11 @@ export default function AdminScreen() {
               <Text style={styles.fieldLabel}>Dietary Type</Text>
               <View style={styles.vegRow}>
                 <Pressable
-                  style={[styles.vegOption, isVeg && styles.vegOptionSelected]}
+                  style={[
+                    styles.vegOption,
+                    Shadows.subtle,
+                    isVeg && styles.vegOptionSelected,
+                  ]}
                   onPress={() => setIsVeg(true)}>
                   <View style={[styles.dot, styles.vegDot]} />
                   <Text style={styles.vegLabel}>Veg</Text>
@@ -406,6 +422,7 @@ export default function AdminScreen() {
                 <Pressable
                   style={[
                     styles.vegOption,
+                    Shadows.subtle,
                     !isVeg && styles.nonVegOptionSelected,
                   ]}
                   onPress={() => setIsVeg(false)}>
@@ -430,7 +447,7 @@ export default function AdminScreen() {
 
 const styles = StyleSheet.create({
   screen: {
-    gap: 12,
+    gap: 14,
   },
   flex: {
     flex: 1,
@@ -440,54 +457,49 @@ const styles = StyleSheet.create({
   },
   tabSwitch: {
     flexDirection: 'row',
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    borderRadius: 12,
+    backgroundColor: Colors.card,
+    borderRadius: 16,
     padding: 4,
     gap: 4,
   },
-  tabPill: {
+  tabPressable: {
     flex: 1,
+  },
+  tabPill: {
     minHeight: 44,
-    borderRadius: 8,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  tabPillActive: {
-    backgroundColor: '#F97316',
   },
   tabLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#667085',
+    color: Colors.muted,
   },
   tabLabelActive: {
+    fontSize: 14,
+    fontWeight: '700',
     color: '#FFFFFF',
   },
   errorBanner: {
-    backgroundColor: '#FEF3F2',
-    borderWidth: 1,
-    borderColor: '#B42318',
-    borderRadius: 12,
+    backgroundColor: Colors.errorSoft,
+    borderRadius: 14,
     padding: 12,
   },
   errorBannerText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#B42318',
+    color: Colors.error,
   },
   successBanner: {
-    backgroundColor: '#ECFDF3',
-    borderWidth: 1,
-    borderColor: '#067647',
-    borderRadius: 12,
+    backgroundColor: Colors.successSoft,
+    borderRadius: 14,
     padding: 12,
   },
   successBannerText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#067647',
+    color: Colors.success,
   },
   listContent: {
     paddingBottom: 24,
@@ -496,21 +508,24 @@ const styles = StyleSheet.create({
     gap: 16,
     paddingBottom: 32,
   },
+  chipsContent: {
+    paddingVertical: 4,
+  },
   fieldGroup: {
     gap: 8,
   },
   fieldLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#101828',
+    color: Colors.text,
   },
   helperText: {
     fontSize: 13,
-    color: '#667085',
+    color: Colors.muted,
   },
   fieldError: {
     fontSize: 12,
-    color: '#B42318',
+    color: Colors.error,
   },
   vegRow: {
     flexDirection: 'row',
@@ -519,22 +534,18 @@ const styles = StyleSheet.create({
   vegOption: {
     flex: 1,
     minHeight: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#EAECF0',
-    backgroundColor: '#F9FAFB',
+    borderRadius: 14,
+    backgroundColor: Colors.card,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   vegOptionSelected: {
-    borderColor: '#067647',
-    backgroundColor: '#ECFDF3',
+    backgroundColor: Colors.successSoft,
   },
   nonVegOptionSelected: {
-    borderColor: '#B42318',
-    backgroundColor: '#FEF3F2',
+    backgroundColor: Colors.errorSoft,
   },
   dot: {
     width: 10,
@@ -542,18 +553,18 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   vegDot: {
-    backgroundColor: '#067647',
+    backgroundColor: Colors.success,
   },
   nonVegDot: {
-    backgroundColor: '#B42318',
+    backgroundColor: Colors.error,
   },
   vegLabel: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#101828',
+    fontWeight: '700',
+    color: Colors.text,
   },
   separator: {
-    height: 12,
+    height: 14,
   },
   chipSeparator: {
     width: 8,

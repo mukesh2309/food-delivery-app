@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FloatingCartBar } from '@/components/FloatingCartBar';
+import { Colors, Shadows } from '@/lib/theme';
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
@@ -12,9 +13,11 @@ export default function TabsLayout() {
     <View style={styles.root}>
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: '#F97316',
-          tabBarInactiveTintColor: '#667085',
+          tabBarActiveTintColor: Colors.primary,
+          tabBarInactiveTintColor: Colors.muted,
           headerShown: false,
+          tabBarStyle: [styles.tabBar, Shadows.card],
+          tabBarLabelStyle: styles.tabLabel,
         }}>
         <Tabs.Screen
           name="index"
@@ -24,7 +27,7 @@ export default function TabsLayout() {
               <Ionicons
                 name={focused ? 'home' : 'home-outline'}
                 size={size}
-                color={focused ? '#F97316' : '#667085'}
+                color={focused ? Colors.primary : Colors.muted}
               />
             ),
           }}
@@ -37,7 +40,7 @@ export default function TabsLayout() {
               <Ionicons
                 name={focused ? 'receipt' : 'receipt-outline'}
                 size={size}
-                color={focused ? '#F97316' : '#667085'}
+                color={focused ? Colors.primary : Colors.muted}
               />
             ),
           }}
@@ -50,14 +53,14 @@ export default function TabsLayout() {
               <Ionicons
                 name={focused ? 'person' : 'person-outline'}
                 size={size}
-                color={focused ? '#F97316' : '#667085'}
+                color={focused ? Colors.primary : Colors.muted}
               />
             ),
           }}
         />
       </Tabs>
 
-      <FloatingCartBar bottomOffset={insets.bottom + 64} />
+      <FloatingCartBar bottomOffset={insets.bottom + 68} />
     </View>
   );
 }
@@ -65,5 +68,16 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  tabBar: {
+    backgroundColor: Colors.card,
+    borderTopWidth: 0,
+    height: 62,
+    paddingTop: 6,
+    paddingBottom: 8,
+  },
+  tabLabel: {
+    fontSize: 11,
+    fontWeight: '600',
   },
 });

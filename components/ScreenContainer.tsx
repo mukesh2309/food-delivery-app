@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
+import { Colors } from '@/lib/theme';
+
 interface ScreenContainerProps {
   children: ReactNode;
   style?: ViewStyle;
@@ -23,7 +25,7 @@ export function ScreenContainer({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.canvas,
   },
   container: {
     flex: 1,
