@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     color: '#101828',
   },
   listContent: {
-    paddingBottom: 24,
+    paddingBottom: 96,
   },
   separator: {
     height: 12,
