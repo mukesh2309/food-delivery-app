@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import type { Category, Restaurant } from '@/types';
+import type { Category, Profile, Restaurant } from '@/types';
 
 export const queryKeys = {
   categories: ['categories'] as const,
@@ -67,6 +67,24 @@ export async function fetchRestaurantById(
     .select('id, name, image_url, rating, delivery_time, delivery_fee, category_id')
     .eq('id', id)
     .maybeSingle<Restaurant>();
+
+  if (error) {
+    throw error;
+  }
+
+  return data ?? null;
+}
+
+export async function fetchProfile(userId: string): Promise<Profile | null> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase environment variables are not configured.');
+  }
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, name, phone, address')
+    .eq('id', userId)
+    .maybeSingle<Profile>();
 
   if (error) {
     throw error;

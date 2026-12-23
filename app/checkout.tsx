@@ -1,10 +1,26 @@
 import { StyleSheet, Text } from 'react-native';
 
+import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { useRequireAuth } from '@/lib/useAuth';
 
 export default function CheckoutScreen() {
+  const { session, isLoading } = useRequireAuth('/checkout');
+
+  if (isLoading || !session) {
+    return (
+      <ScreenContainer
+        style={styles.container}
+        edges={['bottom', 'left', 'right']}>
+        <LoadingSkeleton count={2} />
+      </ScreenContainer>
+    );
+  }
+
   return (
-    <ScreenContainer style={styles.container} edges={['bottom', 'left', 'right']}>
+    <ScreenContainer
+      style={styles.container}
+      edges={['bottom', 'left', 'right']}>
       <Text style={styles.title}>Checkout</Text>
       <Text style={styles.subtitle}>
         Delivery address and payment will be implemented here.

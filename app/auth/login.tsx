@@ -1,30 +1,202 @@
-import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
+import { AppInput } from '@/components/AppInput';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+
+type RedirectTarget = '/' | '/checkout' | '/orders' | '/profile';
+
+function getSafeRedirect(redirect?: string): RedirectTarget {
+  if (
+    redirect === '/checkout' ||
+    redirect === '/orders' ||
+    redirect === '/profile'
+  ) {
+    return redirect;
+  }
+  return '/';
+}
+
+function mapLoginError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('invalid login credentials')) {
+    return 'Incorrect email or password. Please check your details and try again.';
+  }
+  if (lower.includes('email not confirmed')) {
+    return 'Please verify your email address before signing in.';
+  }
+  if (lower.includes('too many requests')) {
+    return 'Too many login attempts. Please wait a moment and try again.';
+  }
+  return 'Could not sign in right now. Please try again.';
+}
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { redirect } = useLocalSearchParams<{ redirect?: string }>();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const validate = (): boolean => {
+    let valid = true;
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setEmailError('Enter a valid email address.');
+      valid = false;
+    } else {
+      setEmailError('');
+    }
+
+    if (!password || password.length < 6) {
+      setPasswordError('Password must be at least 6 characters.');
+      valid = false;
+    } else {
+      setPasswordError('');
+    }
+
+    return valid;
+  };
+
+  const handleLogin = async () => {
+    setFormError('');
+    if (!validate()) return;
+
+    if (!isSupabaseConfigured) {
+      setFormError('App is not connected to Supabase yet. Check your .env file.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (error) {
+        setFormError(mapLoginError(error.message));
+        return;
+      }
+
+      router.replace(getSafeRedirect(redirect));
+    } catch {
+      setFormError('Network error while signing in. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
-    <ScreenContainer style={styles.container}>
-      <Text style={styles.title}>Sign In</Text>
-      <Text style={styles.subtitle}>
-        Authentication will be connected here.
-      </Text>
+    <ScreenContainer
+      style={styles.screen}
+      edges={['bottom', 'left', 'right']}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
+          <View style={styles.header}>
+            <Text style={styles.title}>Welcome back</Text>
+            <Text style={styles.subtitle}>
+              Sign in to continue ordering your favourite food.
+            </Text>
+          </View>
 
-      <Pressable
-        style={styles.linkButton}
-        onPress={() => router.push('/auth/signup')}>
-        <Text style={styles.linkText}>Need an account? Sign Up</Text>
-      </Pressable>
+          {formError ? (
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorBannerText}>{formError}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.form}>
+            <AppInput
+              label="Email"
+              placeholder="you@example.com"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+              error={emailError}
+            />
+
+            <AppInput
+              label="Password"
+              placeholder="Enter your password"
+              value={password}
+              onChangeText={setPassword}
+              isPassword
+              autoCapitalize="none"
+              autoComplete="password"
+              error={passwordError}
+            />
+
+            <PrimaryButton
+              title="Sign In"
+              onPress={handleLogin}
+              loading={isSubmitting}
+              style={styles.submitButton}
+            />
+          </View>
+
+          <View style={styles.footer}>
+            <Pressable
+              style={styles.linkButton}
+              onPress={() =>
+                router.push({
+                  pathname: '/auth/signup',
+                  params: redirect ? { redirect } : undefined,
+                })
+              }>
+              <Text style={styles.linkText}>
+                New here? <Text style={styles.linkAccent}>Create an account</Text>
+              </Text>
+            </Pressable>
+
+            <PrimaryButton
+              title="Back to Home"
+              variant="secondary"
+              onPress={() => router.replace('/')}
+            />
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: 12,
+  screen: {
+    paddingTop: 16,
+  },
+  flex: {
+    flex: 1,
+  },
+  scrollContent: {
+    gap: 24,
+    paddingBottom: 24,
+  },
+  header: {
+    gap: 8,
   },
   title: {
     fontSize: 22,
@@ -35,13 +207,38 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#667085',
   },
+  errorBanner: {
+    backgroundColor: '#F9FAFB',
+    borderWidth: 1,
+    borderColor: '#B42318',
+    borderRadius: 12,
+    padding: 12,
+  },
+  errorBannerText: {
+    fontSize: 13,
+    color: '#B42318',
+    fontWeight: '600',
+  },
+  form: {
+    gap: 16,
+  },
+  submitButton: {
+    marginTop: 8,
+  },
+  footer: {
+    gap: 12,
+  },
   linkButton: {
     minHeight: 44,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   linkText: {
+    fontSize: 14,
+    color: '#667085',
+  },
+  linkAccent: {
     color: '#F97316',
     fontWeight: '600',
-    fontSize: 15,
   },
 });
