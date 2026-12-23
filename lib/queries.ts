@@ -1,5 +1,12 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import type { Category, Order, Profile, Restaurant } from '@/types';
+import type {
+  Category,
+  MenuItem,
+  Order,
+  OrderItem,
+  Profile,
+  Restaurant,
+} from '@/types';
 
 export const queryKeys = {
   categories: ['categories'] as const,
@@ -11,6 +18,18 @@ export const queryKeys = {
   order: (id: string) => ['order', id] as const,
   profile: (userId: string) => ['profile', userId] as const,
 };
+
+export interface OrderSummary extends Order {
+  item_count: number;
+}
+
+export interface OrderItemWithMenu extends OrderItem {
+  menu_item: Pick<MenuItem, 'id' | 'name' | 'image_url' | 'is_veg'> | null;
+}
+
+export interface OrderDetails extends Order {
+  items: OrderItemWithMenu[];
+}
 
 export async function fetchCategories(): Promise<Category[]> {
   if (!isSupabaseConfigured) {
@@ -154,4 +173,127 @@ export async function createOrderWithItems(
   }
 
   return order;
+}
+
+interface RawUserOrderRow extends Order {
+  order_items: Array<{ quantity: number }> | null;
+}
+
+export async function fetchUserOrders(
+  userId: string
+): Promise<OrderSummary[]> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase environment variables are not configured.');
+  }
+
+  const { data, error } = await supabase
+    .from('orders')
+    .select(
+      'id, user_id, total, status, address, payment_id, created_at, order_items(quantity)'
+    )
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .returns<RawUserOrderRow[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return (data ?? []).map((row) => {
+    const itemCount = (row.order_items ?? []).reduce(
+      (sum, item) => sum + item.quantity,
+      0
+    );
+    return {
+      id: row.id,
+      user_id: row.user_id,
+      total: row.total,
+      status: row.status,
+      address: row.address,
+      payment_id: row.payment_id,
+      created_at: row.created_at,
+      item_count: itemCount,
+    };
+  });
+}
+
+interface RawOrderItemRow extends OrderItem {
+  menu_items:
+    | Pick<MenuItem, 'id' | 'name' | 'image_url' | 'is_veg'>
+    | Array<Pick<MenuItem, 'id' | 'name' | 'image_url' | 'is_veg'>>
+    | null;
+}
+
+interface RawOrderDetailsRow extends Order {
+  order_items: RawOrderItemRow[] | null;
+}
+
+export async function fetchOrderById(id: string): Promise<OrderDetails | null> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase environment variables are not configured.');
+  }
+
+  const { data, error } = await supabase
+    .from('orders')
+    .select(
+      `
+      id,
+      user_id,
+      total,
+      status,
+      address,
+      payment_id,
+      created_at,
+      order_items (
+        id,
+        order_id,
+        menu_item_id,
+        quantity,
+        price,
+        menu_items (
+          id,
+          name,
+          image_url,
+          is_veg
+        )
+      )
+    `
+    )
+    .eq('id', id)
+    .maybeSingle<RawOrderDetailsRow>();
+
+  if (error) {
+    throw error;
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  const normalizedItems: OrderItemWithMenu[] = (data.order_items ?? []).map(
+    (item) => {
+      const relation = Array.isArray(item.menu_items)
+        ? (item.menu_items[0] ?? null)
+        : item.menu_items;
+      return {
+        id: item.id,
+        order_id: item.order_id,
+        menu_item_id: item.menu_item_id,
+        quantity: item.quantity,
+        price: item.price,
+        menu_item: relation,
+      };
+    }
+  );
+
+  return {
+    id: data.id,
+    user_id: data.user_id,
+    total: data.total,
+    status: data.status,
+    address: data.address,
+    payment_id: data.payment_id,
+    created_at: data.created_at,
+    items: normalizedItems,
+  };
 }
