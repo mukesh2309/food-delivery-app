@@ -143,16 +143,19 @@ export default function SignupScreen() {
         return;
       }
 
-      if (data.user) {
-        const { error: profileError } = await supabase.from('profiles').upsert({
-          id: data.user.id,
-          name: trimmedName,
-          phone: trimmedPhone,
-          address: null,
-          role: 'customer',
-        });
+      if (data.user && data.session) {
+        const { error: profileError } = await supabase.from('profiles').upsert(
+          {
+            id: data.user.id,
+            name: trimmedName,
+            phone: trimmedPhone,
+            address: null,
+            role: 'customer',
+          },
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
 
-        if (profileError && data.session) {
+        if (profileError) {
           setFormError('Account created, but we could not save your profile.');
           return;
         }
