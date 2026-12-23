@@ -182,8 +182,19 @@ create policy "Admin can insert restaurants"
   on public.restaurants for insert
   with check (public.is_admin());
 
--- 4. Enable Realtime on orders
-alter publication supabase_realtime add table public.orders;
+-- 4. Enable Realtime on orders (idempotent)
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'orders'
+  ) then
+    alter publication supabase_realtime add table public.orders;
+  end if;
+end $$;
 
 -- 5. Seed Data: 6 categories, 8 restaurants, 5 menu items each
 insert into public.categories (id, name, image_url) values
