@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 
+import { CategoryChip } from '@/components/CategoryChip';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { MenuItemCard } from '@/components/MenuItemCard';
@@ -10,11 +11,21 @@ import { RestaurantCard } from '@/components/RestaurantCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SearchBar } from '@/components/SearchBar';
 import { queryKeys, searchRestaurantsAndDishes } from '@/lib/queries';
+import { Colors } from '@/lib/theme';
 import type { MenuItem, Restaurant } from '@/types';
 
 type SearchSection =
   | { title: 'Restaurants'; kind: 'restaurant'; data: Restaurant[] }
   | { title: 'Dishes'; kind: 'dish'; data: MenuItem[] };
+
+const TRENDING_TAGS = [
+  'Biryani',
+  'Pizza',
+  'Paneer',
+  'Burger',
+  'Dosa',
+  'Cheesecake',
+];
 
 function ItemSeparator() {
   return <View style={styles.separator} />;
@@ -62,10 +73,19 @@ export default function SearchScreen() {
   const renderResults = () => {
     if (!hasSearchTerm) {
       return (
-        <EmptyState
-          iconName="search-outline"
-          message="Type at least 2 characters to search restaurants and dishes."
-        />
+        <View style={styles.suggestionsWrap}>
+          <Text style={styles.suggestionsTitle}>Popular Searches</Text>
+          <View style={styles.tagsRow}>
+            {TRENDING_TAGS.map((tag) => (
+              <CategoryChip
+                key={tag}
+                label={tag}
+                selected={false}
+                onPress={() => setQuery(tag)}
+              />
+            ))}
+          </View>
+        </View>
       );
     }
 
@@ -106,11 +126,12 @@ export default function SearchScreen() {
         renderSectionHeader={({ section }) => (
           <Text style={styles.sectionTitle}>{section.title}</Text>
         )}
-        renderItem={({ item, section }) => {
+        renderItem={({ item, section, index }) => {
           if (section.kind === 'restaurant') {
             return (
               <RestaurantCard
                 restaurant={item as Restaurant}
+                index={index}
                 onPress={(id) =>
                   router.push({ pathname: '/restaurant/[id]', params: { id } })
                 }
@@ -122,6 +143,7 @@ export default function SearchScreen() {
           return (
             <MenuItemCard
               item={dish}
+              index={index}
               onPress={(selected) =>
                 router.push({
                   pathname: '/restaurant/[id]',
@@ -157,10 +179,23 @@ const styles = StyleSheet.create({
   resultsWrap: {
     flex: 1,
   },
-  sectionTitle: {
-    fontSize: 17,
+  suggestionsWrap: {
+    gap: 12,
+  },
+  suggestionsTitle: {
+    fontSize: 16,
     fontWeight: '700',
-    color: '#101828',
+    color: Colors.text,
+  },
+  tagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: Colors.text,
     marginTop: 8,
     marginBottom: 12,
   },

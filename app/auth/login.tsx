@@ -1,3 +1,5 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -9,11 +11,13 @@ import {
   Text,
   View,
 } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { AppInput } from '@/components/AppInput';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { Colors, Gradients, Shadows } from '@/lib/theme';
 import { useDemoStore } from '@/store/demoStore';
 
 type RedirectTarget = '/' | '/checkout' | '/orders' | '/profile' | '/admin';
@@ -117,20 +121,29 @@ export default function LoginScreen() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
-          <View style={styles.header}>
+          <Animated.View
+            entering={FadeInDown.duration(320).springify()}
+            style={styles.heroHeader}>
+            <LinearGradient
+              colors={[...Gradients.brand]}
+              style={[styles.brandBadge, Shadows.brand]}>
+              <Ionicons name="flame" size={28} color="#FFFFFF" />
+            </LinearGradient>
             <Text style={styles.title}>Welcome back</Text>
             <Text style={styles.subtitle}>
-              Sign in to continue ordering your favourite food.
+              Sign in to order fresh meals and track deliveries live.
             </Text>
-          </View>
+          </Animated.View>
 
           {formError ? (
-            <View style={styles.errorBanner}>
+            <View style={[styles.errorBanner, Shadows.subtle]}>
               <Text style={styles.errorBannerText}>{formError}</Text>
             </View>
           ) : null}
 
-          <View style={styles.form}>
+          <Animated.View
+            entering={FadeInDown.delay(80).duration(340).springify()}
+            style={[styles.formCard, Shadows.card]}>
             <AppInput
               label="Email"
               placeholder="you@example.com"
@@ -159,7 +172,7 @@ export default function LoginScreen() {
               loading={isSubmitting}
               style={styles.submitButton}
             />
-          </View>
+          </Animated.View>
 
           <View style={styles.footer}>
             <Pressable
@@ -171,7 +184,8 @@ export default function LoginScreen() {
                 })
               }>
               <Text style={styles.linkText}>
-                New here? <Text style={styles.linkAccent}>Create an account</Text>
+                New here?{' '}
+                <Text style={styles.linkAccent}>Create an account</Text>
               </Text>
             </Pressable>
 
@@ -189,44 +203,54 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   screen: {
-    paddingTop: 16,
+    paddingTop: 12,
   },
   flex: {
     flex: 1,
   },
   scrollContent: {
-    gap: 24,
+    gap: 20,
     paddingBottom: 24,
   },
-  header: {
+  heroHeader: {
     gap: 8,
+    alignItems: 'flex-start',
+  },
+  brandBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#101828',
+    fontSize: 24,
+    fontWeight: '800',
+    color: Colors.text,
   },
   subtitle: {
     fontSize: 14,
-    color: '#667085',
+    color: Colors.muted,
   },
   errorBanner: {
-    backgroundColor: '#F9FAFB',
-    borderWidth: 1,
-    borderColor: '#B42318',
-    borderRadius: 12,
+    backgroundColor: Colors.errorSoft,
+    borderRadius: 14,
     padding: 12,
   },
   errorBannerText: {
     fontSize: 13,
-    color: '#B42318',
+    color: Colors.error,
     fontWeight: '600',
   },
-  form: {
+  formCard: {
+    backgroundColor: Colors.card,
+    borderRadius: 22,
+    padding: 16,
     gap: 16,
   },
   submitButton: {
-    marginTop: 8,
+    marginTop: 4,
   },
   footer: {
     gap: 12,
@@ -238,10 +262,10 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 14,
-    color: '#667085',
+    color: Colors.muted,
   },
   linkAccent: {
-    color: '#F97316',
-    fontWeight: '600',
+    color: Colors.primary,
+    fontWeight: '700',
   },
 });

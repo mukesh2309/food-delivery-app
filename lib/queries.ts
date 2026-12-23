@@ -16,12 +16,17 @@ export const queryKeys = {
     ['restaurants', categoryId ?? 'all'] as const,
   restaurant: (id: string) => ['restaurant', id] as const,
   menuItems: (restaurantId: string) => ['menu_items', restaurantId] as const,
+  featuredDishes: ['featured_dishes'] as const,
   orders: (userId: string) => ['orders', userId] as const,
   order: (id: string) => ['order', id] as const,
   adminOrders: ['admin_orders'] as const,
   profile: (userId: string) => ['profile', userId] as const,
   search: (query: string) => ['search', query] as const,
 };
+
+export interface FeaturedDish extends MenuItem {
+  restaurant_name: string;
+}
 
 export interface OrderSummary extends Order {
   item_count: number;
@@ -129,6 +134,49 @@ export async function fetchMenuItemsByRestaurant(
   }
 
   return data ?? [];
+}
+
+interface RawFeaturedDishRow extends MenuItem {
+  restaurants: { name: string } | Array<{ name: string }> | null;
+}
+
+export async function fetchFeaturedDishes(): Promise<FeaturedDish[]> {
+  if (!isSupabaseConfigured) {
+    const state = useDemoStore.getState();
+    const restMap = new Map(state.restaurants.map((r) => [r.id, r.name]));
+    return state.menuItems.slice(0, 8).map((item) => ({
+      ...item,
+      restaurant_name: restMap.get(item.restaurant_id) ?? 'Featured Kitchen',
+    }));
+  }
+
+  const { data, error } = await supabase
+    .from('menu_items')
+    .select(
+      'id, restaurant_id, name, description, price, image_url, is_veg, restaurants(name)'
+    )
+    .limit(8)
+    .returns<RawFeaturedDishRow[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return (data ?? []).map((row) => {
+    const relation = Array.isArray(row.restaurants)
+      ? (row.restaurants[0] ?? null)
+      : row.restaurants;
+    return {
+      id: row.id,
+      restaurant_id: row.restaurant_id,
+      name: row.name,
+      description: row.description,
+      price: row.price,
+      image_url: row.image_url,
+      is_veg: row.is_veg,
+      restaurant_name: relation?.name ?? 'Featured Kitchen',
+    };
+  });
 }
 
 export interface CreateMenuItemInput {

@@ -1,6 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 
 import { Colors, Gradients, Shadows } from '@/lib/theme';
 
@@ -21,7 +27,16 @@ export function BillSummary({
   isFreeDelivery,
   amountForFreeDelivery,
 }: BillSummaryProps) {
-  const progressRatio = Math.min(1, Math.max(0.06, itemTotal / 300));
+  const targetPercent = Math.min(100, Math.max(6, (itemTotal / 300) * 100));
+  const progress = useSharedValue(targetPercent);
+
+  useEffect(() => {
+    progress.value = withSpring(targetPercent, { damping: 16, stiffness: 160 });
+  }, [targetPercent, progress]);
+
+  const barStyle = useAnimatedStyle(() => ({
+    width: `${progress.value}%`,
+  }));
 
   return (
     <View style={[styles.card, Shadows.card]}>
@@ -49,19 +64,18 @@ export function BillSummary({
         </View>
 
         <View style={styles.progressTrack}>
-          {isFreeDelivery ? (
-            <View style={[styles.progressFill, styles.progressFull]} />
-          ) : (
-            <LinearGradient
-              colors={[...Gradients.brand]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={[
-                styles.progressFill,
-                { width: `${Math.round(progressRatio * 100)}%` },
-              ]}
-            />
-          )}
+          <Animated.View style={[styles.progressFillWrap, barStyle]}>
+            {isFreeDelivery ? (
+              <View style={styles.progressFull} />
+            ) : (
+              <LinearGradient
+                colors={[...Gradients.brand]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.progressGradient}
+              />
+            )}
+          </Animated.View>
         </View>
       </View>
 
@@ -133,17 +147,21 @@ const styles = StyleSheet.create({
     color: Colors.success,
   },
   progressTrack: {
-    height: 6,
+    height: 7,
     borderRadius: 999,
     backgroundColor: 'rgba(15, 23, 42, 0.08)',
     overflow: 'hidden',
   },
-  progressFill: {
+  progressFillWrap: {
     height: '100%',
     borderRadius: 999,
+    overflow: 'hidden',
+  },
+  progressGradient: {
+    flex: 1,
   },
   progressFull: {
-    width: '100%',
+    flex: 1,
     backgroundColor: Colors.success,
   },
   row: {

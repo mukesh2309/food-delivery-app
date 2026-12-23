@@ -160,6 +160,25 @@ export default function OrderTrackingScreen() {
                 ? 'Order Cancelled'
                 : 'Tracking your order live'}
           </Text>
+          {order.status !== 'cancelled' ? (
+            <View style={styles.etaTrack}>
+              <View
+                style={[
+                  styles.etaFill,
+                  {
+                    width:
+                      order.status === 'placed'
+                        ? '25%'
+                        : order.status === 'preparing'
+                          ? '50%'
+                          : order.status === 'on_the_way'
+                            ? '75%'
+                            : '100%',
+                  },
+                ]}
+              />
+            </View>
+          ) : null}
           <View style={styles.liveRow}>
             <View style={styles.liveDot} />
             <Text style={styles.liveText}>Real-time updates active</Text>
@@ -286,6 +305,18 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '800',
     color: '#FFFFFF',
+  },
+  etaTrack: {
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
+    overflow: 'hidden',
+    marginVertical: 4,
+  },
+  etaFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
   },
   liveRow: {
     flexDirection: 'row',
