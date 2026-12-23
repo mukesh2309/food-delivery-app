@@ -13,6 +13,22 @@ export default function RootLayout() {
         <Stack.Screen name="restaurant" />
         <Stack.Screen name="auth" />
         <Stack.Screen
+          name="cart"
+          options={{
+            headerShown: true,
+            title: 'Your Cart',
+            headerTintColor: '#101828',
+          }}
+        />
+        <Stack.Screen
+          name="checkout"
+          options={{
+            headerShown: true,
+            title: 'Checkout',
+            headerTintColor: '#101828',
+          }}
+        />
+        <Stack.Screen
           name="search"
           options={{
             headerShown: true,
