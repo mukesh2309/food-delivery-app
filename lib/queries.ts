@@ -54,3 +54,23 @@ export async function fetchRestaurants(
 
   return data ?? [];
 }
+
+export async function fetchRestaurantById(
+  id: string
+): Promise<Restaurant | null> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase environment variables are not configured.');
+  }
+
+  const { data, error } = await supabase
+    .from('restaurants')
+    .select('id, name, image_url, rating, delivery_time, delivery_fee, category_id')
+    .eq('id', id)
+    .maybeSingle<Restaurant>();
+
+  if (error) {
+    throw error;
+  }
+
+  return data ?? null;
+}
