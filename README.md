@@ -55,11 +55,9 @@ skills/              # Design system, navigation, components, screen states
    | `EXPO_PUBLIC_RAZORPAY_KEY_ID` | Razorpay Test Key ID (`rzp_test_...`) |
    | `EXPO_PUBLIC_ADMIN_EMAIL` | Email allowed to see and use the Admin Panel |
 
-4. **Create Supabase tables & policies:**
-   - Tables: `profiles`, `categories`, `restaurants`, `menu_items`, `orders`, `order_items`
-   - Allowed `orders.status` values: `placed`, `preparing`, `on_the_way`, `delivered`, `cancelled`
-   - Enable **Row Level Security** (public read on `categories`/`restaurants`/`menu_items`; user read/write on their own `profiles`/`orders`/`order_items`; admin read/update on `orders`).
-   - Enable **Supabase Realtime** on the `orders` table (`alter publication supabase_realtime add table orders;`).
+4. **Create Supabase tables & seed data:**
+   - Run [supabase/schema.sql](supabase/schema.sql) in your Supabase **SQL Editor** (replace `'admin@example.com'` inside the admin policies with your real `EXPO_PUBLIC_ADMIN_EMAIL`).
+   - This creates all 6 tables (`profiles`, `categories`, `restaurants`, `menu_items`, `orders`, `order_items`), enables **Row Level Security**, enables **Realtime** on `orders`, and seeds 6 categories, 8 restaurants, and 40 menu items.
 
 5. **Run the app:**
    ```bash

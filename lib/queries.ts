@@ -106,6 +106,63 @@ export async function fetchRestaurantById(
   return data ?? null;
 }
 
+export async function fetchMenuItemsByRestaurant(
+  restaurantId: string
+): Promise<MenuItem[]> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase environment variables are not configured.');
+  }
+
+  const { data, error } = await supabase
+    .from('menu_items')
+    .select('id, restaurant_id, name, description, price, image_url, is_veg')
+    .eq('restaurant_id', restaurantId)
+    .order('name', { ascending: true })
+    .returns<MenuItem[]>();
+
+  if (error) {
+    throw error;
+  }
+
+  return data ?? [];
+}
+
+export interface CreateMenuItemInput {
+  restaurantId: string;
+  name: string;
+  description: string | null;
+  price: number;
+  imageUrl: string | null;
+  isVeg: boolean;
+}
+
+export async function createMenuItem(
+  input: CreateMenuItemInput
+): Promise<MenuItem> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase environment variables are not configured.');
+  }
+
+  const { data, error } = await supabase
+    .from('menu_items')
+    .insert({
+      restaurant_id: input.restaurantId,
+      name: input.name,
+      description: input.description,
+      price: Math.round(input.price),
+      image_url: input.imageUrl,
+      is_veg: input.isVeg,
+    })
+    .select('id, restaurant_id, name, description, price, image_url, is_veg')
+    .single<MenuItem>();
+
+  if (error || !data) {
+    throw error ?? new Error('Failed to add menu item.');
+  }
+
+  return data;
+}
+
 export async function fetchProfile(userId: string): Promise<Profile | null> {
   if (!isSupabaseConfigured) {
     throw new Error('Supabase environment variables are not configured.');
