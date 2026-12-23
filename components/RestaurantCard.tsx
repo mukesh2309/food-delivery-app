@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { Colors, Gradients, Shadows } from '@/lib/theme';
@@ -14,78 +13,69 @@ interface RestaurantCardProps {
   index?: number;
 }
 
-export function RestaurantCard({
-  restaurant,
-  onPress,
-  index = 0,
-}: RestaurantCardProps) {
+export function RestaurantCard({ restaurant, onPress }: RestaurantCardProps) {
   const isFreeDelivery = restaurant.delivery_fee === 0;
   const formattedFee = isFreeDelivery
     ? 'FREE DELIVERY'
     : `Rs.${Math.round(restaurant.delivery_fee)} delivery`;
 
   return (
-    <Animated.View
-      entering={FadeInDown.delay(Math.min(index, 6) * 55)
-        .duration(360)
-        .springify()}>
-      <AnimatedPressable
-        style={[styles.card, Shadows.card]}
-        onPress={() => onPress(restaurant.id)}
-        scaleTo={0.98}>
-        <View style={styles.imageContainer}>
-          <Image
-            source={
-              restaurant.image_url ? { uri: restaurant.image_url } : undefined
-            }
-            style={styles.image}
-            contentFit="cover"
-          />
+    <AnimatedPressable
+      style={[styles.card, Shadows.card]}
+      onPress={() => onPress(restaurant.id)}
+      scaleTo={0.98}>
+      <View style={styles.imageContainer}>
+        <Image
+          source={
+            restaurant.image_url ? { uri: restaurant.image_url } : undefined
+          }
+          style={styles.image}
+          contentFit="cover"
+        />
 
-          <LinearGradient
-            colors={[...Gradients.imageScrim]}
-            style={styles.scrim}
-          />
+        <LinearGradient
+          colors={[...Gradients.imageScrim]}
+          style={styles.scrim}
+        />
 
-          <View
-            style={[
-              styles.topBadge,
-              isFreeDelivery ? styles.freeBadge : styles.feeBadge,
-            ]}>
-            <Text style={styles.topBadgeText}>{formattedFee}</Text>
-          </View>
-
-          <View style={styles.bottomOverlay}>
-            <View style={styles.timePill}>
-              <Ionicons name="time" size={12} color="#FFFFFF" />
-              <Text style={styles.timeText}>{restaurant.delivery_time}</Text>
-            </View>
-
-            <View style={styles.ratingPill}>
-              <Ionicons name="star" size={12} color="#FFFFFF" />
-              <Text style={styles.ratingText}>
-                {Number(restaurant.rating).toFixed(1)}
-              </Text>
-            </View>
-          </View>
+        <View
+          style={[
+            styles.topBadge,
+            isFreeDelivery ? styles.freeBadge : styles.feeBadge,
+          ]}>
+          <Text style={styles.topBadgeText}>{formattedFee}</Text>
         </View>
 
-        <View style={styles.footer}>
-          <View style={styles.info}>
-            <Text style={styles.name} numberOfLines={1}>
-              {restaurant.name}
-            </Text>
-            <Text style={styles.subtitle}>
-              Freshly prepared • Fast doorstep delivery
-            </Text>
+        <View style={styles.bottomOverlay}>
+          <View style={styles.timePill}>
+            <Ionicons name="time" size={12} color="#FFFFFF" />
+            <Text style={styles.timeText}>{restaurant.delivery_time}</Text>
           </View>
 
-          <View style={styles.arrowCircle}>
-            <Ionicons name="arrow-forward" size={16} color={Colors.primary} />
+          <View style={styles.ratingPill}>
+            <Ionicons name="star" size={12} color="#FFFFFF" />
+            <Text style={styles.ratingText}>
+              {Number(restaurant.rating).toFixed(1)}
+            </Text>
           </View>
         </View>
-      </AnimatedPressable>
-    </Animated.View>
+      </View>
+
+      <View style={styles.footer}>
+        <View style={styles.info}>
+          <Text style={styles.name} numberOfLines={1}>
+            {restaurant.name}
+          </Text>
+          <Text style={styles.subtitle}>
+            Freshly prepared • Fast doorstep delivery
+          </Text>
+        </View>
+
+        <View style={styles.arrowCircle}>
+          <Ionicons name="arrow-forward" size={16} color={Colors.primary} />
+        </View>
+      </View>
+    </AnimatedPressable>
   );
 }
 

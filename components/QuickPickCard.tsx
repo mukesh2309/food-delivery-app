@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInRight } from 'react-native-reanimated';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import type { FeaturedDish } from '@/lib/queries';
@@ -18,74 +17,68 @@ interface QuickPickCardProps {
 
 export function QuickPickCard({
   dish,
-  index = 0,
   quantity,
   onPress,
   onAdd,
 }: QuickPickCardProps) {
   return (
-    <Animated.View
-      entering={FadeInRight.delay(Math.min(index, 6) * 55)
-        .duration(340)
-        .springify()}>
-      <AnimatedPressable
-        style={[styles.card, Shadows.card]}
-        onPress={onPress}
-        scaleTo={0.96}>
-        <View style={styles.imageWrap}>
-          <Image
-            source={dish.image_url ? { uri: dish.image_url } : undefined}
-            style={styles.image}
-            contentFit="cover"
-          />
-          <LinearGradient
-            colors={[...Gradients.imageScrim]}
-            style={styles.scrim}
-          />
+    <AnimatedPressable
+      style={[styles.card, Shadows.card]}
+      onPress={onPress}
+      scaleTo={0.96}>
+      <View style={styles.imageWrap}>
+        <Image
+          source={dish.image_url ? { uri: dish.image_url } : undefined}
+          style={styles.image}
+          contentFit="cover"
+        />
+        <LinearGradient
+          colors={[...Gradients.imageScrim]}
+          style={styles.scrim}
+        />
 
-          <View style={styles.priceBadge}>
-            <Text style={styles.priceText}>Rs.{Math.round(dish.price)}</Text>
-          </View>
+        <View style={styles.priceBadge}>
+          <Text style={styles.priceText}>Rs.{Math.round(dish.price)}</Text>
+        </View>
 
+        <View
+          style={[
+            styles.vegBadge,
+            dish.is_veg ? styles.vegBorder : styles.nonVegBorder,
+          ]}>
           <View
             style={[
-              styles.vegBadge,
-              dish.is_veg ? styles.vegBorder : styles.nonVegBorder,
-            ]}>
-            <View
-              style={[
-                styles.vegDot,
-                dish.is_veg ? styles.vegFill : styles.nonVegFill,
-              ]}
-            />
-          </View>
+              styles.vegDot,
+              dish.is_veg ? styles.vegFill : styles.nonVegFill,
+            ]}
+          />
         </View>
+      </View>
 
-        <View style={styles.body}>
-          <Text style={styles.name} numberOfLines={1}>
-            {dish.name}
-          </Text>
-          <Text style={styles.restaurant} numberOfLines={1}>
-            {dish.restaurant_name}
-          </Text>
+      <View style={styles.body}>
+        <Text style={styles.name} numberOfLines={1}>
+          {dish.name}
+        </Text>
+        <Text style={styles.restaurant} numberOfLines={1}>
+          {dish.restaurant_name}
+        </Text>
 
-          <AnimatedPressable
-            style={[styles.addBtn, quantity > 0 && styles.addedBtn]}
-            onPress={onAdd}
-            scaleTo={0.92}>
-            <Ionicons
-              name={quantity > 0 ? 'checkmark' : 'add'}
-              size={14}
-              color={quantity > 0 ? '#FFFFFF' : Colors.primaryDark}
-            />
-            <Text
-              style={[styles.addBtnText, quantity > 0 && styles.addedBtnText]}>
-              {quantity > 0 ? `Added (${quantity})` : 'Quick Add'}
-            </Text>
-          </AnimatedPressable>
-        </View>
-      </AnimatedPressable>
-    </Animated.View>
+        <AnimatedPressable
+          style={[styles.addBtn, quantity > 0 && styles.addedBtn]}
+          onPress={onAdd}
+          scaleTo={0.92}>
+          <Ionicons
+            name={quantity > 0 ? 'checkmark' : 'add'}
+            size={14}
+            color={quantity > 0 ? '#FFFFFF' : Colors.primaryDark}
+          />
+          <Text
+            style={[styles.addBtnText, quantity > 0 && styles.addedBtnText]}>
+            {quantity > 0 ? `Added (${quantity})` : 'Quick Add'}
+          </Text>
+        </AnimatedPressable>
+      </View>
+    </AnimatedPressable>
   );
 }
 

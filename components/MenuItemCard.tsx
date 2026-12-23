@@ -1,6 +1,5 @@
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { QuantityStepper } from '@/components/QuantityStepper';
@@ -19,7 +18,6 @@ interface MenuItemCardProps {
 
 export function MenuItemCard({
   item,
-  index = 0,
   quantity = 0,
   onAdd,
   onIncrement,
@@ -81,20 +79,15 @@ export function MenuItemCard({
     </View>
   );
 
-  return (
-    <Animated.View
-      entering={FadeInDown.delay(Math.min(index, 8) * 45)
-        .duration(320)
-        .springify()}>
-      {onPress ? (
-        <AnimatedPressable onPress={() => onPress(item)} scaleTo={0.98}>
-          {cardInner}
-        </AnimatedPressable>
-      ) : (
-        cardInner
-      )}
-    </Animated.View>
-  );
+  if (onPress) {
+    return (
+      <AnimatedPressable onPress={() => onPress(item)} scaleTo={0.98}>
+        {cardInner}
+      </AnimatedPressable>
+    );
+  }
+
+  return cardInner;
 }
 
 const styles = StyleSheet.create({

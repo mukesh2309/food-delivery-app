@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   StyleSheet,
   Text,
+  View,
   type ViewStyle,
 } from 'react-native';
 
@@ -27,14 +28,19 @@ export function PrimaryButton({
   style,
 }: PrimaryButtonProps) {
   const isDisabled = disabled || loading;
+  const isPrimaryActive = variant === 'primary' && !isDisabled;
 
-  if (variant === 'primary' && !isDisabled) {
-    return (
-      <AnimatedPressable
-        onPress={onPress}
-        disabled={isDisabled}
-        scaleTo={0.97}
-        style={[styles.shadowWrap, Shadows.brand, style]}>
+  return (
+    <AnimatedPressable
+      onPress={onPress}
+      disabled={isDisabled}
+      scaleTo={0.97}
+      style={[
+        styles.wrapper,
+        isPrimaryActive ? Shadows.brand : Shadows.subtle,
+        style,
+      ]}>
+      {isPrimaryActive ? (
         <LinearGradient
           colors={[...Gradients.brand]}
           start={{ x: 0, y: 0 }}
@@ -42,43 +48,37 @@ export function PrimaryButton({
           style={styles.base}>
           <Text style={styles.primaryText}>{title}</Text>
         </LinearGradient>
-      </AnimatedPressable>
-    );
-  }
-
-  return (
-    <AnimatedPressable
-      onPress={onPress}
-      disabled={isDisabled}
-      scaleTo={0.98}
-      style={[
-        styles.base,
-        variant === 'secondary' && !isDisabled
-          ? [styles.secondary, Shadows.subtle]
-          : styles.disabled,
-        style,
-      ]}>
-      {loading ? (
-        <ActivityIndicator
-          color={variant === 'primary' ? '#FFFFFF' : Colors.text}
-        />
       ) : (
-        <Text
+        <View
           style={[
-            styles.textBase,
+            styles.base,
             variant === 'secondary' && !isDisabled
-              ? styles.secondaryText
-              : styles.disabledText,
+              ? styles.secondary
+              : styles.disabled,
           ]}>
-          {title}
-        </Text>
+          {loading ? (
+            <ActivityIndicator
+              color={variant === 'primary' ? Colors.primary : Colors.text}
+            />
+          ) : (
+            <Text
+              style={[
+                styles.textBase,
+                variant === 'secondary' && !isDisabled
+                  ? styles.secondaryText
+                  : styles.disabledText,
+              ]}>
+              {title}
+            </Text>
+          )}
+        </View>
       )}
     </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
-  shadowWrap: {
+  wrapper: {
     borderRadius: 14,
   },
   base: {

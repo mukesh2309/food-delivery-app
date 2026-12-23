@@ -1,5 +1,5 @@
+import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -37,18 +37,13 @@ export function AdminOrderCard({
   order,
   isUpdating,
   onAdvanceStatus,
-  index = 0,
 }: AdminOrderCardProps) {
   const nextAction = NEXT_STATUS_CONFIG[order.status];
   const itemLabel =
     order.item_count === 1 ? '1 item' : `${order.item_count} items`;
 
   return (
-    <Animated.View
-      entering={FadeInDown.delay(Math.min(index, 6) * 45)
-        .duration(300)
-        .springify()}
-      style={[styles.card, Shadows.card]}>
+    <View style={[styles.card, Shadows.card]}>
       <View style={styles.topRow}>
         <View style={styles.customerWrap}>
           <Text style={styles.customerName} numberOfLines={1}>
@@ -75,8 +70,13 @@ export function AdminOrderCard({
           loading={isUpdating}
           disabled={isUpdating}
         />
+      ) : order.status === 'delivered' ? (
+        <View style={styles.completedPill}>
+          <Ionicons name="checkmark-circle" size={18} color={Colors.success} />
+          <Text style={styles.completedText}>Order Delivered</Text>
+        </View>
       ) : null}
-    </Animated.View>
+    </View>
   );
 }
 
@@ -126,5 +126,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: Colors.text,
+  },
+  completedPill: {
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: Colors.successSoft,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  completedText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.success,
   },
 });
