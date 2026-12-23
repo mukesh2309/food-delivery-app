@@ -90,7 +90,7 @@ export default function LoginScreen() {
 
     setIsSubmitting(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
@@ -98,6 +98,24 @@ export default function LoginScreen() {
       if (error) {
         setFormError(mapLoginError(error.message));
         return;
+      }
+
+      if (data.user) {
+        await supabase.from('profiles').upsert(
+          {
+            id: data.user.id,
+            name:
+              typeof data.user.user_metadata?.name === 'string'
+                ? data.user.user_metadata.name
+                : (data.user.email?.split('@')[0] ?? 'Customer'),
+            phone:
+              typeof data.user.user_metadata?.phone === 'string'
+                ? data.user.user_metadata.phone
+                : null,
+            role: 'customer',
+          },
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
       }
 
       router.replace(getSafeRedirect(redirect));
