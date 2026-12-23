@@ -3,9 +3,18 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, FlatList, Platform, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Platform, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CategoryChip } from '@/components/CategoryChip';
 import { EmptyState } from '@/components/EmptyState';
 import { FloatingCartBar } from '@/components/FloatingCartBar';
 import { LoadingSkeleton } from '@/components/LoadingSkeleton';
@@ -29,6 +38,46 @@ export default function RestaurantDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const restaurantId = typeof id === 'string' ? id : '';
+
+  const [vegOnly, setVegOnly] = useState(false);
+
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.value = event.contentOffset.y;
+    },
+  });
+
+  const heroParallaxStyle = useAnimatedStyle(() => {
+    const scale = interpolate(
+      scrollY.value,
+      [-120, 0],
+      [1.22, 1],
+      Extrapolation.CLAMP
+    );
+    const translateY = interpolate(
+      scrollY.value,
+      [0, 220],
+      [0, 48],
+      Extrapolation.CLAMP
+    );
+    return {
+      transform: [{ translateY }, { scale }],
+    };
+  });
+
+  const stickyBarStyle = useAnimatedStyle(() => {
+    const opacity = interpolate(
+      scrollY.value,
+      [130, 190],
+      [0, 1],
+      Extrapolation.CLAMP
+    );
+    return {
+      opacity,
+      pointerEvents: opacity > 0.5 ? 'auto' : 'none',
+    };
+  });
 
   const cartItems = useCartStore((state) => state.items);
   const cartRestaurantId = useCartStore((state) => state.restaurantId);
@@ -118,7 +167,10 @@ export default function RestaurantDetailScreen() {
   }
 
   const restaurant = restaurantQuery.data;
-  const menuItems = menuQuery.data ?? [];
+  const allMenuItems = menuQuery.data ?? [];
+  const menuItems = vegOnly
+    ? allMenuItems.filter((item) => item.is_veg)
+    : allMenuItems;
 
   if (!restaurant) {
     return (
@@ -144,9 +196,23 @@ export default function RestaurantDetailScreen() {
     <ScreenContainer
       style={styles.screen}
       edges={['bottom', 'left', 'right']}>
-      <FlatList<MenuItem>
+      <Animated.View style={[styles.stickyBar, Shadows.subtle, stickyBarStyle]}>
+        <Text style={styles.stickyTitle} numberOfLines={1}>
+          {restaurant.name}
+        </Text>
+        <View style={styles.ratingPill}>
+          <Ionicons name="star" size={11} color="#FFFFFF" />
+          <Text style={styles.ratingText}>
+            {Number(restaurant.rating).toFixed(1)}
+          </Text>
+        </View>
+      </Animated.View>
+
+      <Animated.FlatList<MenuItem>
         data={menuItems}
         keyExtractor={(item) => item.id}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         refreshing={restaurantQuery.isRefetching || menuQuery.isRefetching}
         onRefresh={handleRefresh}
@@ -158,15 +224,17 @@ export default function RestaurantDetailScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <View style={[styles.heroCard, Shadows.card]}>
-              <Image
-                source={
-                  restaurant.image_url
-                    ? { uri: restaurant.image_url }
-                    : undefined
-                }
-                style={styles.heroImage}
-                contentFit="cover"
-              />
+              <Animated.View style={[styles.heroImageWrap, heroParallaxStyle]}>
+                <Image
+                  source={
+                    restaurant.image_url
+                      ? { uri: restaurant.image_url }
+                      : undefined
+                  }
+                  style={styles.heroImage}
+                  contentFit="cover"
+                />
+              </Animated.View>
 
               <LinearGradient
                 colors={[...Gradients.imageScrim]}
@@ -204,17 +272,41 @@ export default function RestaurantDetailScreen() {
             </View>
 
             <View style={styles.menuHeaderRow}>
-              <Text style={styles.menuHeading}>Recommended Menu</Text>
-              <Text style={styles.menuCount}>{menuItems.length} dishes</Text>
+              <View>
+                <Text style={styles.menuHeading}>Recommended Menu</Text>
+                <Text style={styles.menuCount}>
+                  {menuItems.length}{' '}
+                  {menuItems.length === 1 ? 'dish' : 'dishes'}
+                </Text>
+              </View>
+
+              <View style={styles.vegFilterRow}>
+                <CategoryChip
+                  label="All"
+                  selected={!vegOnly}
+                  onPress={() => setVegOnly(false)}
+                />
+                <CategoryChip
+                  label="Veg Only"
+                  selected={vegOnly}
+                  onPress={() => setVegOnly((prev) => !prev)}
+                />
+              </View>
             </View>
           </View>
         }
         ListEmptyComponent={
           <EmptyState
             iconName="fast-food-outline"
-            message="No dishes added to this restaurant yet."
-            actionLabel="Back to Home"
-            onAction={() => router.replace('/')}
+            message={
+              vegOnly
+                ? 'No vegetarian dishes found in this restaurant.'
+                : 'No dishes added to this restaurant yet.'
+            }
+            actionLabel={vegOnly ? 'Show All Dishes' : 'Back to Home'}
+            onAction={
+              vegOnly ? () => setVegOnly(false) : () => router.replace('/')
+            }
           />
         }
         renderItem={({ item, index }) => {
@@ -243,10 +335,32 @@ export default function RestaurantDetailScreen() {
 
 const styles = StyleSheet.create({
   screen: {
-    paddingTop: 12,
+    paddingTop: 4,
+    position: 'relative',
   },
   centered: {
     justifyContent: 'center',
+  },
+  stickyBar: {
+    position: 'absolute',
+    top: 6,
+    left: 16,
+    right: 16,
+    zIndex: 10,
+    backgroundColor: Colors.card,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  stickyTitle: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.text,
   },
   listContent: {
     paddingBottom: 24,
@@ -261,9 +375,13 @@ const styles = StyleSheet.create({
   heroCard: {
     borderRadius: 22,
     overflow: 'hidden',
-    height: 220,
+    height: 224,
     backgroundColor: Colors.surface,
     position: 'relative',
+  },
+  heroImageWrap: {
+    width: '100%',
+    height: '100%',
   },
   heroImage: {
     width: '100%',
@@ -274,7 +392,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: '68%',
+    height: '70%',
   },
   heroOverlay: {
     position: 'absolute',
@@ -335,6 +453,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
   },
   menuHeading: {
     fontSize: 18,
@@ -345,6 +464,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: Colors.muted,
+  },
+  vegFilterRow: {
+    flexDirection: 'row',
+    gap: 8,
   },
   separator: {
     height: 12,

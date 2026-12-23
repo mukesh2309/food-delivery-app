@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -14,22 +15,24 @@ interface LoadingSkeletonProps {
 }
 
 export function LoadingSkeleton({ count = 3 }: LoadingSkeletonProps) {
-  const opacity = useSharedValue(0.45);
+  const translateX = useSharedValue(-220);
 
   useEffect(() => {
-    opacity.value = withRepeat(withTiming(1, { duration: 850 }), -1, true);
-  }, [opacity]);
+    translateX.value = withRepeat(
+      withTiming(360, { duration: 1150 }),
+      -1,
+      false
+    );
+  }, [translateX]);
 
-  const pulseStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
+  const shimmerStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
   }));
 
   return (
     <View style={styles.list}>
       {Array.from({ length: count }).map((_, index) => (
-        <Animated.View
-          key={index}
-          style={[styles.card, Shadows.card, pulseStyle]}>
+        <View key={index} style={[styles.card, Shadows.card]}>
           <View style={styles.imagePlaceholder} />
           <View style={styles.body}>
             <View style={styles.row}>
@@ -38,7 +41,22 @@ export function LoadingSkeleton({ count = 3 }: LoadingSkeletonProps) {
             </View>
             <View style={styles.metaBar} />
           </View>
-        </Animated.View>
+
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.shimmerBeam, shimmerStyle]}>
+            <LinearGradient
+              colors={[
+                'rgba(255,255,255,0)',
+                'rgba(255,255,255,0.65)',
+                'rgba(255,255,255,0)',
+              ]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.shimmerGradient}
+            />
+          </Animated.View>
+        </View>
       ))}
     </View>
   );
@@ -52,6 +70,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     borderRadius: 20,
     overflow: 'hidden',
+    position: 'relative',
   },
   imagePlaceholder: {
     width: '100%',
@@ -85,5 +104,14 @@ const styles = StyleSheet.create({
     width: '42%',
     borderRadius: 8,
     backgroundColor: Colors.surface,
+  },
+  shimmerBeam: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 180,
+  },
+  shimmerGradient: {
+    flex: 1,
   },
 });

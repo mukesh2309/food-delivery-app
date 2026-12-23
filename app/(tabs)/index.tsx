@@ -2,24 +2,34 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { useEffect, useState } from 'react';
+import { Alert, FlatList, Platform, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { CategoryChip } from '@/components/CategoryChip';
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingSkeleton } from '@/components/LoadingSkeleton';
+import { QuickPickCard } from '@/components/QuickPickCard';
 import { RestaurantCard } from '@/components/RestaurantCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SearchBar } from '@/components/SearchBar';
 import {
+  type FeaturedDish,
   fetchCategories,
+  fetchFeaturedDishes,
   fetchRestaurants,
   queryKeys,
 } from '@/lib/queries';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { Colors, Gradients, Shadows } from '@/lib/theme';
+import { useCartStore } from '@/store/cartStore';
 import type { Category, Restaurant } from '@/types';
 
 const ALL_CATEGORY: Category = {
@@ -27,6 +37,8 @@ const ALL_CATEGORY: Category = {
   name: 'All',
   image_url: null,
 };
+
+type QuickFilter = 'all' | 'free_delivery' | 'top_rated';
 
 function CardSeparator() {
   return <View style={styles.cardSeparator} />;
@@ -41,6 +53,22 @@ export default function HomeScreen() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
     null
   );
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
+
+  const cartItems = useCartStore((state) => state.items);
+  const cartRestaurantId = useCartStore((state) => state.restaurantId);
+  const addItem = useCartStore((state) => state.addItem);
+  const clearCart = useCartStore((state) => state.clearCart);
+
+  const floatY = useSharedValue(0);
+
+  useEffect(() => {
+    floatY.value = withRepeat(withTiming(-6, { duration: 1400 }), -1, true);
+  }, [floatY]);
+
+  const floatingIconStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: floatY.value }],
+  }));
 
   const categoriesQuery = useQuery({
     queryKey: queryKeys.categories,
@@ -52,19 +80,34 @@ export default function HomeScreen() {
     queryFn: () => fetchRestaurants(selectedCategoryId),
   });
 
+  const featuredQuery = useQuery({
+    queryKey: queryKeys.featuredDishes,
+    queryFn: fetchFeaturedDishes,
+  });
+
   const categoryItems: Category[] = [
     ALL_CATEGORY,
     ...(categoriesQuery.data ?? []),
   ];
 
-  const restaurants = restaurantsQuery.data ?? [];
+  const rawRestaurants = restaurantsQuery.data ?? [];
+  const restaurants = rawRestaurants.filter((item) => {
+    if (quickFilter === 'free_delivery') return item.delivery_fee === 0;
+    if (quickFilter === 'top_rated') return Number(item.rating) >= 4.5;
+    return true;
+  });
+
+  const featuredDishes = featuredQuery.data ?? [];
   const isInitialLoading = restaurantsQuery.isLoading;
   const isRefreshing =
-    restaurantsQuery.isRefetching || categoriesQuery.isRefetching;
+    restaurantsQuery.isRefetching ||
+    categoriesQuery.isRefetching ||
+    featuredQuery.isRefetching;
 
   const handleRefresh = () => {
     void categoriesQuery.refetch();
     void restaurantsQuery.refetch();
+    void featuredQuery.refetch();
   };
 
   const handleCategoryPress = (categoryId: string) => {
@@ -79,9 +122,47 @@ export default function HomeScreen() {
     router.push({ pathname: '/restaurant/[id]', params: { id } });
   };
 
+  const handleQuickAddDish = (dish: FeaturedDish) => {
+    const hasDifferentRestaurant =
+      Boolean(cartRestaurantId) &&
+      cartRestaurantId !== dish.restaurant_id &&
+      cartItems.length > 0;
+
+    if (!hasDifferentRestaurant) {
+      addItem(dish);
+      return;
+    }
+
+    const message =
+      'Your cart has items from another restaurant. Clear your cart and add this item?';
+
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && window.confirm(message)) {
+        clearCart();
+        addItem(dish);
+      }
+      return;
+    }
+
+    Alert.alert('Replace cart items?', message, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Replace Cart',
+        style: 'destructive',
+        onPress: () => {
+          clearCart();
+          addItem(dish);
+        },
+      },
+    ]);
+  };
+
+  const getDishQty = (dishId: string) =>
+    cartItems.find((entry) => entry.menuItem.id === dishId)?.quantity ?? 0;
+
   const renderListHeader = () => (
     <View style={styles.listHeader}>
-      <Animated.View entering={FadeIn.duration(350)}>
+      <Animated.View entering={FadeIn.duration(380)}>
         <LinearGradient
           colors={[...Gradients.promo]}
           start={{ x: 0, y: 0 }}
@@ -101,9 +182,9 @@ export default function HomeScreen() {
             </Text>
           </View>
 
-          <View style={styles.promoIconBox}>
-            <Ionicons name="flame" size={28} color="#FFFFFF" />
-          </View>
+          <Animated.View style={[styles.promoIconBox, floatingIconStyle]}>
+            <Ionicons name="flame" size={30} color="#FFFFFF" />
+          </Animated.View>
         </LinearGradient>
       </Animated.View>
 
@@ -115,6 +196,7 @@ export default function HomeScreen() {
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <CategoryChip
+              variant="tile"
               label={item.name}
               imageUrl={item.image_url}
               selected={
@@ -131,13 +213,67 @@ export default function HomeScreen() {
         />
       </View>
 
-      <View style={styles.sectionHeaderRow}>
-        <Text style={styles.sectionTitle}>Popular near you</Text>
-        <View style={styles.countBadge}>
-          <Text style={styles.countText}>
-            {restaurants.length}{' '}
-            {restaurants.length === 1 ? 'kitchen' : 'kitchens'}
-          </Text>
+      {featuredDishes.length > 0 ? (
+        <View style={styles.categoriesSection}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>Trending dishes</Text>
+            <Text style={styles.sectionHint}>1-tap add</Text>
+          </View>
+          <FlatList<FeaturedDish>
+            horizontal
+            data={featuredDishes}
+            keyExtractor={(item) => item.id}
+            showsHorizontalScrollIndicator={false}
+            ItemSeparatorComponent={ChipSeparator}
+            contentContainerStyle={styles.chipsContent}
+            renderItem={({ item, index }) => (
+              <QuickPickCard
+                dish={item}
+                index={index}
+                quantity={getDishQty(item.id)}
+                onPress={() => handleRestaurantPress(item.restaurant_id)}
+                onAdd={() => handleQuickAddDish(item)}
+              />
+            )}
+          />
+        </View>
+      ) : null}
+
+      <View style={styles.filterSection}>
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionTitle}>Popular near you</Text>
+          <View style={styles.countBadge}>
+            <Text style={styles.countText}>
+              {restaurants.length}{' '}
+              {restaurants.length === 1 ? 'kitchen' : 'kitchens'}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.filterRow}>
+          <CategoryChip
+            label="All"
+            selected={quickFilter === 'all'}
+            onPress={() => setQuickFilter('all')}
+          />
+          <CategoryChip
+            label="Free Delivery"
+            selected={quickFilter === 'free_delivery'}
+            onPress={() =>
+              setQuickFilter((prev) =>
+                prev === 'free_delivery' ? 'all' : 'free_delivery'
+              )
+            }
+          />
+          <CategoryChip
+            label="Rated 4.5+"
+            selected={quickFilter === 'top_rated'}
+            onPress={() =>
+              setQuickFilter((prev) =>
+                prev === 'top_rated' ? 'all' : 'top_rated'
+              )
+            }
+          />
         </View>
       </View>
     </View>
@@ -159,18 +295,23 @@ export default function HomeScreen() {
       );
     }
 
+    const hasActiveFilter = Boolean(selectedCategoryId) || quickFilter !== 'all';
+
     return (
       <EmptyState
         iconName="restaurant-outline"
         message={
-          selectedCategoryId
-            ? 'No restaurants found in this category.'
+          hasActiveFilter
+            ? 'No kitchens matched your selected filters.'
             : 'No restaurants available right now.'
         }
-        actionLabel={selectedCategoryId ? 'Show All' : 'Refresh'}
+        actionLabel={hasActiveFilter ? 'Reset Filters' : 'Refresh'}
         onAction={
-          selectedCategoryId
-            ? () => setSelectedCategoryId(null)
+          hasActiveFilter
+            ? () => {
+                setSelectedCategoryId(null);
+                setQuickFilter('all');
+              }
             : handleRefresh
         }
       />
@@ -290,11 +431,11 @@ const styles = StyleSheet.create({
     color: Colors.text,
   },
   listHeader: {
-    gap: 18,
+    gap: 20,
     marginBottom: 14,
   },
   promoBanner: {
-    borderRadius: 20,
+    borderRadius: 22,
     padding: 18,
     flexDirection: 'row',
     alignItems: 'center',
@@ -308,7 +449,7 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
     right: -20,
     top: -36,
   },
@@ -318,7 +459,7 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: 999,
     backgroundColor: 'rgba(255, 255, 255, 0.10)',
-    right: 60,
+    right: 64,
     bottom: -30,
   },
   promoTextWrap: {
@@ -353,9 +494,9 @@ const styles = StyleSheet.create({
     opacity: 0.92,
   },
   promoIconBox: {
-    width: 54,
-    height: 54,
-    borderRadius: 16,
+    width: 56,
+    height: 56,
+    borderRadius: 18,
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -363,8 +504,17 @@ const styles = StyleSheet.create({
   categoriesSection: {
     gap: 12,
   },
+  filterSection: {
+    gap: 12,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
   chipsContent: {
     paddingVertical: 4,
+    paddingHorizontal: 2,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -375,6 +525,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: Colors.text,
+  },
+  sectionHint: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.primary,
   },
   countBadge: {
     backgroundColor: Colors.surface,
@@ -394,6 +549,6 @@ const styles = StyleSheet.create({
     height: 14,
   },
   chipSeparator: {
-    width: 10,
+    width: 12,
   },
 });
