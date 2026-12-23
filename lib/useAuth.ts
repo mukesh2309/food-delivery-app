@@ -5,7 +5,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { queryClient } from '@/lib/queryClient';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
-export type ProtectedRoute = '/checkout' | '/orders' | '/profile';
+export type ProtectedRoute = '/checkout' | '/orders' | '/profile' | '/admin';
+
+export function isAdminUser(email?: string | null): boolean {
+  const adminEmail = (process.env.EXPO_PUBLIC_ADMIN_EMAIL ?? '')
+    .trim()
+    .toLowerCase();
+  if (!adminEmail || !email) return false;
+  return email.trim().toLowerCase() === adminEmail;
+}
 
 interface AuthState {
   session: Session | null;
@@ -59,6 +67,7 @@ export function useAuth(): AuthState {
     }
     queryClient.removeQueries({ queryKey: ['profile'] });
     queryClient.removeQueries({ queryKey: ['orders'] });
+    queryClient.removeQueries({ queryKey: ['admin_orders'] });
   }, []);
 
   return {

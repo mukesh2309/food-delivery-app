@@ -37,6 +37,14 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
+          name="admin"
+          options={{
+            headerShown: true,
+            title: 'Admin Orders',
+            headerTintColor: '#101828',
+          }}
+        />
+        <Stack.Screen
           name="search"
           options={{
             headerShown: true,

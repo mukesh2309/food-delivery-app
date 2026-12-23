@@ -15,13 +15,14 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
-type RedirectTarget = '/' | '/checkout' | '/orders' | '/profile';
+type RedirectTarget = '/' | '/checkout' | '/orders' | '/profile' | '/admin';
 
 function getSafeRedirect(redirect?: string): RedirectTarget {
   if (
     redirect === '/checkout' ||
     redirect === '/orders' ||
-    redirect === '/profile'
+    redirect === '/profile' ||
+    redirect === '/admin'
   ) {
     return redirect;
   }
