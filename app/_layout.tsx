@@ -12,6 +12,14 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="restaurant" />
         <Stack.Screen name="auth" />
+        <Stack.Screen
+          name="search"
+          options={{
+            headerShown: true,
+            title: 'Search',
+            headerTintColor: '#101828',
+          }}
+        />
       </Stack>
     </QueryClientProvider>
   );
