@@ -14,6 +14,7 @@ import { AppInput } from '@/components/AppInput';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { useDemoStore } from '@/store/demoStore';
 
 type RedirectTarget = '/' | '/checkout' | '/orders' | '/profile' | '/admin';
 
@@ -106,7 +107,8 @@ export default function SignupScreen() {
     if (!validate()) return;
 
     if (!isSupabaseConfigured) {
-      setFormError('App is not connected to Supabase yet. Check your .env file.');
+      useDemoStore.getState().setSignedIn(true);
+      router.replace(getSafeRedirect(redirect));
       return;
     }
 
@@ -146,6 +148,7 @@ export default function SignupScreen() {
           name: trimmedName,
           phone: trimmedPhone,
           address: null,
+          role: 'customer',
         });
 
         if (profileError && data.session) {

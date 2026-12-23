@@ -15,6 +15,7 @@ import {
   fetchRestaurants,
   queryKeys,
 } from '@/lib/queries';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import type { Category, Restaurant } from '@/types';
 
 const ALL_CATEGORY: Category = {
@@ -74,78 +75,26 @@ export default function HomeScreen() {
     router.push({ pathname: '/restaurant/[id]', params: { id } });
   };
 
-  const renderContent = () => {
-    if (isInitialLoading) {
-      return <LoadingSkeleton count={3} />;
-    }
-
-    if (restaurantsQuery.isError) {
-      return (
-        <EmptyState
-          iconName="alert-circle-outline"
-          message="Could not load restaurants right now. Please try again."
-          actionLabel="Retry"
-          onAction={handleRefresh}
-        />
-      );
-    }
-
-    if (restaurants.length === 0) {
-      return (
-        <EmptyState
-          iconName="restaurant-outline"
-          message={
-            selectedCategoryId
-              ? 'No restaurants found in this category.'
-              : 'No restaurants available right now.'
-          }
-          actionLabel={selectedCategoryId ? 'Show All' : 'Refresh'}
-          onAction={
-            selectedCategoryId
-              ? () => setSelectedCategoryId(null)
-              : handleRefresh
-          }
-        />
-      );
-    }
-
-    return (
-      <FlatList<Restaurant>
-        data={restaurants}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <RestaurantCard restaurant={item} onPress={handleRestaurantPress} />
-        )}
-        ItemSeparatorComponent={CardSeparator}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        refreshing={isRefreshing}
-        onRefresh={handleRefresh}
-      />
-    );
-  };
-
-  return (
-    <ScreenContainer style={styles.container}>
-      <View style={styles.locationHeader}>
-        <View style={styles.locationIcon}>
-          <Ionicons name="location" size={20} color="#F97316" />
-        </View>
-        <View style={styles.locationTextWrap}>
-          <Text style={styles.locationCaption}>Delivering to</Text>
-          <Text style={styles.locationTitle} numberOfLines={1}>
-            Current Location
+  const renderListHeader = () => (
+    <View style={styles.listHeader}>
+      <View style={styles.promoBanner}>
+        <View style={styles.promoTextWrap}>
+          <View style={styles.promoTag}>
+            <Ionicons name="sparkles" size={12} color="#C2410C" />
+            <Text style={styles.promoTagText}>LIMITED OFFER</Text>
+          </View>
+          <Text style={styles.promoTitle}>FREE DELIVERY above Rs.299</Text>
+          <Text style={styles.promoSubtitle}>
+            Fresh food delivered fast from top local kitchens
           </Text>
+        </View>
+        <View style={styles.promoIconBox}>
+          <Ionicons name="fast-food" size={28} color="#FFFFFF" />
         </View>
       </View>
 
-      <SearchBar
-        placeholder="Search restaurants and dishes"
-        onPress={() => router.push('/search')}
-      />
-
       <View style={styles.categoriesSection}>
-        <Text style={styles.sectionTitle}>Categories</Text>
+        <Text style={styles.sectionTitle}>What are you craving?</Text>
         <FlatList<Category>
           horizontal
           data={categoryItems}
@@ -167,17 +116,95 @@ export default function HomeScreen() {
         />
       </View>
 
-      <View style={styles.restaurantsSection}>
+      <View style={styles.sectionHeaderRow}>
         <Text style={styles.sectionTitle}>Popular Restaurants</Text>
-        <View style={styles.listWrapper}>{renderContent()}</View>
+        <Text style={styles.countText}>
+          {restaurants.length}{' '}
+          {restaurants.length === 1 ? 'place' : 'places'}
+        </Text>
       </View>
+    </View>
+  );
+
+  const renderEmptyOrState = () => {
+    if (isInitialLoading) {
+      return <LoadingSkeleton count={3} />;
+    }
+
+    if (restaurantsQuery.isError) {
+      return (
+        <EmptyState
+          iconName="alert-circle-outline"
+          message="Could not load restaurants right now. Please try again."
+          actionLabel="Retry"
+          onAction={handleRefresh}
+        />
+      );
+    }
+
+    return (
+      <EmptyState
+        iconName="restaurant-outline"
+        message={
+          selectedCategoryId
+            ? 'No restaurants found in this category.'
+            : 'No restaurants available right now.'
+        }
+        actionLabel={selectedCategoryId ? 'Show All' : 'Refresh'}
+        onAction={
+          selectedCategoryId
+            ? () => setSelectedCategoryId(null)
+            : handleRefresh
+        }
+      />
+    );
+  };
+
+  return (
+    <ScreenContainer style={styles.container}>
+      <View style={styles.locationHeader}>
+        <View style={styles.locationIcon}>
+          <Ionicons name="location" size={20} color="#F97316" />
+        </View>
+        <View style={styles.locationTextWrap}>
+          <Text style={styles.locationCaption}>Delivering to</Text>
+          <Text style={styles.locationTitle} numberOfLines={1}>
+            Indiranagar, Bengaluru
+          </Text>
+        </View>
+        {!isSupabaseConfigured ? (
+          <View style={styles.demoPill}>
+            <Text style={styles.demoPillText}>Demo</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <SearchBar
+        placeholder="Search restaurants and dishes"
+        onPress={() => router.push('/search')}
+      />
+
+      <FlatList<Restaurant>
+        data={isInitialLoading || restaurantsQuery.isError ? [] : restaurants}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <RestaurantCard restaurant={item} onPress={handleRestaurantPress} />
+        )}
+        ListHeaderComponent={renderListHeader()}
+        ListEmptyComponent={renderEmptyOrState()}
+        ItemSeparatorComponent={CardSeparator}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        refreshing={isRefreshing}
+        onRefresh={handleRefresh}
+      />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    gap: 16,
+    gap: 12,
   },
   locationHeader: {
     flexDirection: 'row',
@@ -188,9 +215,9 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#FFF7ED',
     borderWidth: 1,
-    borderColor: '#EAECF0',
+    borderColor: '#FED7AA',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -207,20 +234,86 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#101828',
   },
+  demoPill: {
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  demoPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#C2410C',
+  },
+  listHeader: {
+    gap: 16,
+    marginBottom: 12,
+  },
+  promoBanner: {
+    backgroundColor: '#F97316',
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  promoTextWrap: {
+    flex: 1,
+    gap: 4,
+  },
+  promoTag: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 4,
+  },
+  promoTagText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#C2410C',
+  },
+  promoTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  promoSubtitle: {
+    fontSize: 12,
+    color: '#FFFFFF',
+    opacity: 0.92,
+  },
+  promoIconBox: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: '#C2410C',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   categoriesSection: {
     gap: 12,
   },
-  restaurantsSection: {
-    flex: 1,
-    gap: 12,
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   sectionTitle: {
     fontSize: 17,
     fontWeight: '700',
     color: '#101828',
   },
-  listWrapper: {
-    flex: 1,
+  countText: {
+    fontSize: 12,
+    color: '#667085',
   },
   listContent: {
     paddingBottom: 96,

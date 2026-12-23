@@ -53,11 +53,13 @@ skills/              # Design system, navigation, components, screen states
    | `EXPO_PUBLIC_SUPABASE_URL` | Your Supabase project URL |
    | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase anon/public key |
    | `EXPO_PUBLIC_RAZORPAY_KEY_ID` | Razorpay Test Key ID (`rzp_test_...`) |
-   | `EXPO_PUBLIC_ADMIN_EMAIL` | Email allowed to see and use the Admin Panel |
+
+   > Without `.env`, the app runs in **Demo Mode** with realistic sample restaurants, menus, cart, checkout (COD), orders, and an interactive Customer/Admin role switcher so you can preview the full UI immediately.
 
 4. **Create Supabase tables & seed data:**
-   - Run [supabase/schema.sql](supabase/schema.sql) in your Supabase **SQL Editor** (replace `'admin@example.com'` inside the admin policies with your real `EXPO_PUBLIC_ADMIN_EMAIL`).
-   - This creates all 6 tables (`profiles`, `categories`, `restaurants`, `menu_items`, `orders`, `order_items`), enables **Row Level Security**, enables **Realtime** on `orders`, and seeds 6 categories, 8 restaurants, and 40 menu items.
+   - Run [supabase/schema.sql](supabase/schema.sql) in your Supabase **SQL Editor**.
+   - This creates all 6 tables (`profiles` with `role` `'customer' | 'admin'`, `categories`, `restaurants`, `menu_items`, `orders`, `order_items`), enables **Row Level Security**, enables **Realtime** on `orders`, and seeds 6 categories, 8 restaurants, and 40 menu items.
+   - To make any signed-up user an admin, go to **Table Editor → `profiles`** and change their `role` from `customer` to `admin`.
 
 5. **Run the app:**
    ```bash

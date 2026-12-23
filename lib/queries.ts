@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { useDemoStore } from '@/store/demoStore';
 import type {
   Category,
   MenuItem,
@@ -45,7 +46,7 @@ export interface SearchResults {
 
 export async function fetchCategories(): Promise<Category[]> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
+    return useDemoStore.getState().categories;
   }
 
   const { data, error } = await supabase
@@ -65,7 +66,8 @@ export async function fetchRestaurants(
   categoryId?: string | null
 ): Promise<Restaurant[]> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
+    const all = useDemoStore.getState().restaurants;
+    return categoryId ? all.filter((r) => r.category_id === categoryId) : all;
   }
 
   let query = supabase
@@ -90,7 +92,7 @@ export async function fetchRestaurantById(
   id: string
 ): Promise<Restaurant | null> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
+    return useDemoStore.getState().restaurants.find((r) => r.id === id) ?? null;
   }
 
   const { data, error } = await supabase
@@ -110,7 +112,9 @@ export async function fetchMenuItemsByRestaurant(
   restaurantId: string
 ): Promise<MenuItem[]> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
+    return useDemoStore
+      .getState()
+      .menuItems.filter((item) => item.restaurant_id === restaurantId);
   }
 
   const { data, error } = await supabase
@@ -140,7 +144,14 @@ export async function createMenuItem(
   input: CreateMenuItemInput
 ): Promise<MenuItem> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
+    return useDemoStore.getState().addMenuItem({
+      restaurant_id: input.restaurantId,
+      name: input.name,
+      description: input.description,
+      price: Math.round(input.price),
+      image_url: input.imageUrl,
+      is_veg: input.isVeg,
+    });
   }
 
   const { data, error } = await supabase
@@ -165,12 +176,12 @@ export async function createMenuItem(
 
 export async function fetchProfile(userId: string): Promise<Profile | null> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
+    return useDemoStore.getState().profile;
   }
 
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, name, phone, address')
+    .select('id, name, phone, address, role')
     .eq('id', userId)
     .maybeSingle<Profile>();
 
@@ -197,7 +208,21 @@ export async function createOrderWithItems(
   input: CreateOrderInput
 ): Promise<Order> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
+    const created = useDemoStore.getState().createOrder({
+      total: input.total,
+      address: input.address,
+      paymentId: input.paymentId,
+      items: input.items,
+    });
+    return {
+      id: created.id,
+      user_id: created.user_id,
+      total: created.total,
+      status: created.status,
+      address: created.address,
+      payment_id: created.payment_id,
+      created_at: created.created_at,
+    };
   }
 
   const { data: order, error: orderError } = await supabase
@@ -251,7 +276,16 @@ export async function fetchUserOrders(
   userId: string
 ): Promise<OrderSummary[]> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
+    return useDemoStore.getState().orders.map((order) => ({
+      id: order.id,
+      user_id: order.user_id,
+      total: order.total,
+      status: order.status,
+      address: order.address,
+      payment_id: order.payment_id,
+      created_at: order.created_at,
+      item_count: order.items.reduce((sum, item) => sum + item.quantity, 0),
+    }));
   }
 
   const { data, error } = await supabase
@@ -298,7 +332,18 @@ interface RawOrderDetailsRow extends Order {
 
 export async function fetchOrderById(id: string): Promise<OrderDetails | null> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
+    const found = useDemoStore.getState().orders.find((o) => o.id === id);
+    if (!found) return null;
+    return {
+      id: found.id,
+      user_id: found.user_id,
+      total: found.total,
+      status: found.status,
+      address: found.address,
+      payment_id: found.payment_id,
+      created_at: found.created_at,
+      items: found.items,
+    };
   }
 
   const { data, error } = await supabase
@@ -368,7 +413,17 @@ export async function fetchOrderById(id: string): Promise<OrderDetails | null> {
 
 export async function fetchAllOrdersAdmin(): Promise<AdminOrderSummary[]> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
+    return useDemoStore.getState().orders.map((order) => ({
+      id: order.id,
+      user_id: order.user_id,
+      total: order.total,
+      status: order.status,
+      address: order.address,
+      payment_id: order.payment_id,
+      created_at: order.created_at,
+      item_count: order.items.reduce((sum, item) => sum + item.quantity, 0),
+      customer_name: order.customer_name,
+    }));
   }
 
   const { data: ordersData, error: ordersError } = await supabase
@@ -420,7 +475,8 @@ export async function updateOrderStatus(
   status: OrderStatus
 ): Promise<void> {
   if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
+    useDemoStore.getState().updateOrderStatus(orderId, status);
+    return;
   }
 
   const { error } = await supabase
@@ -436,13 +492,22 @@ export async function updateOrderStatus(
 export async function searchRestaurantsAndDishes(
   queryText: string
 ): Promise<SearchResults> {
-  if (!isSupabaseConfigured) {
-    throw new Error('Supabase environment variables are not configured.');
-  }
-
   const trimmed = queryText.trim();
   if (!trimmed) {
     return { restaurants: [], dishes: [] };
+  }
+
+  if (!isSupabaseConfigured) {
+    const lower = trimmed.toLowerCase();
+    const state = useDemoStore.getState();
+    return {
+      restaurants: state.restaurants.filter((r) =>
+        r.name.toLowerCase().includes(lower)
+      ),
+      dishes: state.menuItems.filter((d) =>
+        d.name.toLowerCase().includes(lower)
+      ),
+    };
   }
 
   const pattern = `%${trimmed}%`;

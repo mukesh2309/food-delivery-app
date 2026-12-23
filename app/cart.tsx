@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BillSummary } from '@/components/BillSummary';
@@ -9,7 +8,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { fetchRestaurantById, queryKeys } from '@/lib/queries';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { useAuth } from '@/lib/useAuth';
 import { type CartItem, useCartStore } from '@/store/cartStore';
 
 const FREE_DELIVERY_THRESHOLD = 299;
@@ -20,7 +19,7 @@ function ItemSeparator() {
 
 export default function CartScreen() {
   const router = useRouter();
-  const [isCheckingAuth, setIsCheckingAuth] = useState(false);
+  const { session, isLoading: isAuthLoading } = useAuth();
 
   const items = useCartStore((state) => state.items);
   const restaurantId = useCartStore((state) => state.restaurantId);
@@ -46,36 +45,16 @@ export default function CartScreen() {
   const gstAmount = Math.round(itemTotal * 0.05);
   const grandTotal = itemTotal + deliveryFee + gstAmount;
 
-  const handleCheckout = async () => {
-    if (isCheckingAuth) return;
-
-    setIsCheckingAuth(true);
-    try {
-      if (!isSupabaseConfigured) {
-        router.push({
-          pathname: '/auth/login',
-          params: { redirect: '/checkout' },
-        });
-        return;
-      }
-
-      const { data } = await supabase.auth.getSession();
-      if (data.session) {
-        router.push('/checkout');
-      } else {
-        router.push({
-          pathname: '/auth/login',
-          params: { redirect: '/checkout' },
-        });
-      }
-    } catch {
-      router.push({
-        pathname: '/auth/login',
-        params: { redirect: '/checkout' },
-      });
-    } finally {
-      setIsCheckingAuth(false);
+  const handleCheckout = () => {
+    if (isAuthLoading) return;
+    if (session) {
+      router.push('/checkout');
+      return;
     }
+    router.push({
+      pathname: '/auth/login',
+      params: { redirect: '/checkout' },
+    });
   };
 
   if (items.length === 0) {
@@ -165,7 +144,7 @@ export default function CartScreen() {
         <PrimaryButton
           title="Proceed to Checkout"
           onPress={handleCheckout}
-          loading={isCheckingAuth || restaurantQuery.isLoading}
+          loading={isAuthLoading || restaurantQuery.isLoading}
           style={styles.checkoutButton}
         />
       </View>
