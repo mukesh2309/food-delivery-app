@@ -2,14 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { EmptyState } from '@/components/EmptyState';
 import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { fetchProfile, queryKeys } from '@/lib/queries';
-import { useRequireAuth } from '@/lib/useAuth';
+import { isAdminUser, useRequireAuth } from '@/lib/useAuth';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -54,6 +54,7 @@ export default function ProfileScreen() {
   const displayEmail = user?.email ?? 'Not available';
   const displayAddress =
     profileQuery.data?.address?.trim() || 'No saved address yet';
+  const showAdminEntry = isAdminUser(user?.email);
 
   return (
     <ScreenContainer style={styles.container}>
@@ -101,6 +102,29 @@ export default function ProfileScreen() {
           </View>
         </View>
       )}
+
+      {showAdminEntry ? (
+        <Pressable
+          style={styles.adminRow}
+          onPress={() => router.push('/admin')}>
+          <View style={styles.adminLeft}>
+            <View style={styles.adminIcon}>
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={20}
+                color="#F97316"
+              />
+            </View>
+            <View style={styles.adminTextWrap}>
+              <Text style={styles.adminTitle}>Admin Panel</Text>
+              <Text style={styles.adminSubtitle}>
+                Manage all orders and update delivery status
+              </Text>
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#667085" />
+        </Pressable>
+      ) : null}
 
       <PrimaryButton
         title="Logout"
@@ -177,5 +201,44 @@ const styles = StyleSheet.create({
   infoValue: {
     fontSize: 14,
     color: '#101828',
+  },
+  adminRow: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EAECF0',
+    borderRadius: 16,
+    padding: 12,
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  adminLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  adminIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#FFF7ED',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  adminTextWrap: {
+    flex: 1,
+    gap: 4,
+  },
+  adminTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#101828',
+  },
+  adminSubtitle: {
+    fontSize: 12,
+    color: '#667085',
   },
 });

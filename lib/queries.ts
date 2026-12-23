@@ -4,6 +4,7 @@ import type {
   MenuItem,
   Order,
   OrderItem,
+  OrderStatus,
   Profile,
   Restaurant,
 } from '@/types';
@@ -16,11 +17,17 @@ export const queryKeys = {
   menuItems: (restaurantId: string) => ['menu_items', restaurantId] as const,
   orders: (userId: string) => ['orders', userId] as const,
   order: (id: string) => ['order', id] as const,
+  adminOrders: ['admin_orders'] as const,
   profile: (userId: string) => ['profile', userId] as const,
+  search: (query: string) => ['search', query] as const,
 };
 
 export interface OrderSummary extends Order {
   item_count: number;
+}
+
+export interface AdminOrderSummary extends OrderSummary {
+  customer_name: string;
 }
 
 export interface OrderItemWithMenu extends OrderItem {
@@ -29,6 +36,11 @@ export interface OrderItemWithMenu extends OrderItem {
 
 export interface OrderDetails extends Order {
   items: OrderItemWithMenu[];
+}
+
+export interface SearchResults {
+  restaurants: Restaurant[];
+  dishes: MenuItem[];
 }
 
 export async function fetchCategories(): Promise<Category[]> {
@@ -162,7 +174,6 @@ export async function createOrderWithItems(
     throw itemsError;
   }
 
-  // Save latest delivery address on profile for future checkouts
   try {
     await supabase
       .from('profiles')
@@ -295,5 +306,114 @@ export async function fetchOrderById(id: string): Promise<OrderDetails | null> {
     payment_id: data.payment_id,
     created_at: data.created_at,
     items: normalizedItems,
+  };
+}
+
+export async function fetchAllOrdersAdmin(): Promise<AdminOrderSummary[]> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase environment variables are not configured.');
+  }
+
+  const { data: ordersData, error: ordersError } = await supabase
+    .from('orders')
+    .select(
+      'id, user_id, total, status, address, payment_id, created_at, order_items(quantity)'
+    )
+    .order('created_at', { ascending: false })
+    .returns<RawUserOrderRow[]>();
+
+  if (ordersError) {
+    throw ordersError;
+  }
+
+  const orders = ordersData ?? [];
+  const uniqueUserIds = Array.from(new Set(orders.map((o) => o.user_id)));
+
+  const profileMap = new Map<string, string>();
+  if (uniqueUserIds.length > 0) {
+    const { data: profilesData } = await supabase
+      .from('profiles')
+      .select('id, name')
+      .in('id', uniqueUserIds)
+      .returns<Array<Pick<Profile, 'id' | 'name'>>>();
+
+    for (const profile of profilesData ?? []) {
+      profileMap.set(profile.id, profile.name);
+    }
+  }
+
+  return orders.map((row) => ({
+    id: row.id,
+    user_id: row.user_id,
+    total: row.total,
+    status: row.status,
+    address: row.address,
+    payment_id: row.payment_id,
+    created_at: row.created_at,
+    item_count: (row.order_items ?? []).reduce(
+      (sum, item) => sum + item.quantity,
+      0
+    ),
+    customer_name: profileMap.get(row.user_id) ?? 'Customer',
+  }));
+}
+
+export async function updateOrderStatus(
+  orderId: string,
+  status: OrderStatus
+): Promise<void> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase environment variables are not configured.');
+  }
+
+  const { error } = await supabase
+    .from('orders')
+    .update({ status })
+    .eq('id', orderId);
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function searchRestaurantsAndDishes(
+  queryText: string
+): Promise<SearchResults> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Supabase environment variables are not configured.');
+  }
+
+  const trimmed = queryText.trim();
+  if (!trimmed) {
+    return { restaurants: [], dishes: [] };
+  }
+
+  const pattern = `%${trimmed}%`;
+
+  const [restaurantsRes, dishesRes] = await Promise.all([
+    supabase
+      .from('restaurants')
+      .select('id, name, image_url, rating, delivery_time, delivery_fee, category_id')
+      .ilike('name', pattern)
+      .order('rating', { ascending: false })
+      .returns<Restaurant[]>(),
+    supabase
+      .from('menu_items')
+      .select('id, restaurant_id, name, description, price, image_url, is_veg')
+      .ilike('name', pattern)
+      .order('name', { ascending: true })
+      .returns<MenuItem[]>(),
+  ]);
+
+  if (restaurantsRes.error) {
+    throw restaurantsRes.error;
+  }
+  if (dishesRes.error) {
+    throw dishesRes.error;
+  }
+
+  return {
+    restaurants: restaurantsRes.data ?? [],
+    dishes: dishesRes.data ?? [],
   };
 }
