@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { EmptyState } from '@/components/EmptyState';
@@ -11,10 +11,8 @@ import { LoadingSkeleton } from '@/components/LoadingSkeleton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { fetchProfile, queryKeys } from '@/lib/queries';
-import { queryClient } from '@/lib/queryClient';
 import { Colors, Gradients, Shadows } from '@/lib/theme';
 import { useRequireAuth } from '@/lib/useAuth';
-import { useDemoStore } from '@/store/demoStore';
 import type { UserRole } from '@/types';
 
 export default function ProfileScreen() {
@@ -25,12 +23,8 @@ export default function ProfileScreen() {
     session,
     user,
     isLoading: isAuthLoading,
-    isDemoMode,
     signOut,
   } = useRequireAuth('/profile', { skipRedirect: isLoggingOut });
-
-  const demoRole = useDemoStore((state) => state.profile.role);
-  const setDemoRole = useDemoStore((state) => state.setRole);
 
   const profileQuery = useQuery({
     queryKey: queryKeys.profile(user?.id ?? ''),
@@ -47,13 +41,6 @@ export default function ProfileScreen() {
     } finally {
       setIsLoggingOut(false);
     }
-  };
-
-  const handleDemoRoleSwitch = (nextRole: UserRole) => {
-    setDemoRole(nextRole);
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.profile(user?.id ?? ''),
-    });
   };
 
   if (isAuthLoading || !session) {
@@ -73,9 +60,7 @@ export default function ProfileScreen() {
       : 'Customer');
   const displayEmail = user?.email ?? 'Not available';
   const displayAddress = profile?.address?.trim() || 'No saved address yet';
-  const currentRole: UserRole = isDemoMode
-    ? demoRole
-    : (profile?.role ?? 'customer');
+  const currentRole: UserRole = profile?.role ?? 'customer';
   const showAdminEntry = currentRole === 'admin';
   const initials = displayName.trim().charAt(0).toUpperCase() || 'U';
 
@@ -151,46 +136,6 @@ export default function ProfileScreen() {
             </View>
           </>
         )}
-
-        {isDemoMode ? (
-          <View style={[styles.demoCard, Shadows.card]}>
-            <Text style={styles.demoTitle}>Demo Role Switcher</Text>
-            <Text style={styles.demoSubtitle}>
-              Preview Customer vs. Admin views before connecting Supabase.
-            </Text>
-            <View style={styles.roleSwitchRow}>
-              <Pressable
-                style={[
-                  styles.roleOption,
-                  demoRole === 'customer' && styles.roleOptionActive,
-                ]}
-                onPress={() => handleDemoRoleSwitch('customer')}>
-                <Text
-                  style={[
-                    styles.roleOptionText,
-                    demoRole === 'customer' && styles.roleOptionTextActive,
-                  ]}>
-                  Customer
-                </Text>
-              </Pressable>
-
-              <Pressable
-                style={[
-                  styles.roleOption,
-                  demoRole === 'admin' && styles.roleOptionActive,
-                ]}
-                onPress={() => handleDemoRoleSwitch('admin')}>
-                <Text
-                  style={[
-                    styles.roleOptionText,
-                    demoRole === 'admin' && styles.roleOptionTextActive,
-                  ]}>
-                  Admin
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
 
         {showAdminEntry ? (
           <AnimatedPressable
@@ -318,45 +263,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: Colors.text,
-  },
-  demoCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 20,
-    padding: 16,
-    gap: 8,
-  },
-  demoTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  demoSubtitle: {
-    fontSize: 12,
-    color: Colors.muted,
-  },
-  roleSwitchRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
-  },
-  roleOption: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 12,
-    backgroundColor: Colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roleOptionActive: {
-    backgroundColor: Colors.primary,
-  },
-  roleOptionText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  roleOptionTextActive: {
-    color: '#FFFFFF',
   },
   adminRow: {
     backgroundColor: Colors.card,

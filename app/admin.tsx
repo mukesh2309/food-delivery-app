@@ -32,7 +32,6 @@ import {
 import { queryClient } from '@/lib/queryClient';
 import { Colors, Gradients, Shadows } from '@/lib/theme';
 import { useRequireAuth } from '@/lib/useAuth';
-import { useDemoStore } from '@/store/demoStore';
 import type { OrderStatus, Restaurant } from '@/types';
 
 type AdminTab = 'orders' | 'add_food';
@@ -47,13 +46,7 @@ function ChipSeparator() {
 
 export default function AdminScreen() {
   const router = useRouter();
-  const {
-    session,
-    user,
-    isLoading: isAuthLoading,
-    isDemoMode,
-  } = useRequireAuth('/admin');
-  const demoRole = useDemoStore((state) => state.profile.role);
+  const { session, user, isLoading: isAuthLoading } = useRequireAuth('/admin');
 
   const [activeTab, setActiveTab] = useState<AdminTab>('orders');
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
@@ -80,9 +73,7 @@ export default function AdminScreen() {
     enabled: Boolean(user?.id),
   });
 
-  const isAdmin = isDemoMode
-    ? demoRole === 'admin'
-    : profileQuery.data?.role === 'admin';
+  const isAdmin = profileQuery.data?.role === 'admin';
 
   const ordersQuery = useQuery({
     queryKey: queryKeys.adminOrders,
@@ -189,7 +180,7 @@ export default function AdminScreen() {
     });
   };
 
-  if (isAuthLoading || !session || (!isDemoMode && profileQuery.isLoading)) {
+  if (isAuthLoading || !session || profileQuery.isLoading) {
     return (
       <ScreenContainer
         style={styles.screen}
