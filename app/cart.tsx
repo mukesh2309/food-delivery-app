@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BillSummary } from '@/components/BillSummary';
 import { CartItemRow } from '@/components/CartItemRow';
@@ -20,6 +21,7 @@ function ItemSeparator() {
 
 export default function CartScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { session, isLoading: isAuthLoading } = useAuth();
 
   const items = useCartStore((state) => state.items);
@@ -74,9 +76,7 @@ export default function CartScreen() {
   }
 
   return (
-    <ScreenContainer
-      style={styles.container}
-      edges={['bottom', 'left', 'right']}>
+    <ScreenContainer style={styles.container} edges={['left', 'right']}>
       <View style={[styles.topHeader, Shadows.subtle]}>
         <View style={styles.restaurantInfo}>
           <Text style={styles.restaurantLabel}>Ordering from</Text>
@@ -137,7 +137,12 @@ export default function CartScreen() {
         }
       />
 
-      <View style={[styles.bottomBar, Shadows.card]}>
+      <View
+        style={[
+          styles.bottomBar,
+          Shadows.card,
+          { paddingBottom: Math.max(insets.bottom, 16) },
+        ]}>
         <View style={styles.bottomTotal}>
           <Text style={styles.bottomTotalLabel}>To pay</Text>
           <Text style={styles.bottomTotalValue}>Rs.{grandTotal}</Text>
@@ -230,25 +235,26 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     marginHorizontal: -16,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 14,
+    paddingHorizontal: 20,
+    paddingTop: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 16,
     backgroundColor: Colors.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
   bottomTotal: {
+    minWidth: 80,
     gap: 2,
   },
   bottomTotalLabel: {
     fontSize: 12,
     color: Colors.muted,
+    fontWeight: '500',
   },
   bottomTotalValue: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '800',
     color: Colors.text,
   },

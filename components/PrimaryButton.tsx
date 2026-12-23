@@ -82,6 +82,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   base: {
+    width: '100%',
     height: 52,
     minHeight: 44,
     borderRadius: 14,

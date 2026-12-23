@@ -1,10 +1,17 @@
 import type { ReactNode } from 'react';
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated';
+
+const ReanimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 interface AnimatedPressableProps extends Omit<PressableProps, 'style'> {
   children: ReactNode;
@@ -27,7 +34,7 @@ export function AnimatedPressable({
   }));
 
   return (
-    <Pressable
+    <ReanimatedPressable
       onPressIn={(event) => {
         scale.value = withSpring(scaleTo, { damping: 16, stiffness: 280 });
         onPressIn?.(event);
@@ -36,8 +43,9 @@ export function AnimatedPressable({
         scale.value = withSpring(1, { damping: 16, stiffness: 280 });
         onPressOut?.(event);
       }}
+      style={[style, animatedStyle]}
       {...rest}>
-      <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>
-    </Pressable>
+      {children}
+    </ReanimatedPressable>
   );
 }
