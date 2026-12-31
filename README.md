@@ -65,12 +65,4 @@ skills/              # Design system, navigation, components, screen states
    ```
    Scan the QR code with **Expo Go** on iOS/Android, or press `i` / `a` / `w`.
 
-## Screenshots
 
-| Home | Search | Cart & Checkout |
-| :---: | :---: | :---: |
-| *Add screenshot* | *Add screenshot* | *Add screenshot* |
-
-| Live Order Tracking | Profile | Admin Panel |
-| :---: | :---: | :---: |
-| *Add screenshot* | *Add screenshot* | *Add screenshot* |
